@@ -298,7 +298,7 @@ textarea.job-input-compact{min-height:140px}
 
     <div class="card">
       <h2 class="card-title">Nội dung trong ca (đưa vào báo cáo)</h2>
-      <textarea id="duringText" class="xl" data-bullet>- VHV kiểm tra định kỳ thiết bị làm việc bình thường.</textarea>
+      <textarea id="duringText" class="xl" data-bullet></textarea>
     </div>
   </section>
 
@@ -402,7 +402,7 @@ const roster = {
 };
 const U = ["1A","1B","2A","2B"];
 const STORE_KEY = "qt_shift_report_v17";
-const DEFAULT_DURING_TEXT = "- VHV kiểm tra định kỳ thiết bị làm việc bình thường.";
+const DEFAULT_DURING_TEXT = "VHV kiểm tra định kỳ thiết bị làm việc bình thường.";
 const SHIFT_ORDER = ["Sáng|07h00-15h00","Chiều|15h00-23h00","Khuya|23h00-07h00"];
 let finalIssuesManualModified = false;
 let prevShiftManualModified = false;
@@ -755,6 +755,24 @@ $("#issues").addEventListener("input", () => {
   }
 });
 
+function appendRoutineCheckToEnd(rawText, routineLine = DEFAULT_DURING_TEXT){
+  const cleanRoutine = String(routineLine || "").replace(/^[-•*\s]+/, "").trim();
+  if(!cleanRoutine) return String(rawText || "");
+  const lines = String(rawText || "")
+    .split(/\n+/)
+    .map(x => x.trim())
+    .filter(x => {
+      const stripped = x.replace(/^[-•*\s]+/, "").trim();
+      return stripped.length > 0 && stripped.toLowerCase() !== cleanRoutine.toLowerCase();
+    })
+    .map(x => {
+      const stripped = x.replace(/^[-•*\s]+/, "").trim();
+      return "- " + stripped;
+    });
+  lines.push("- " + cleanRoutine);
+  return lines.join("\n");
+}
+
 function cleanBulletText(text, compact=false){
   const arr = String(text||"").split(/\n+/).map(x=>x.trim());
   const valid = arr.filter(x => x.replace(/^[-•*]\s*/, "").trim().length > 0);
@@ -888,7 +906,7 @@ function buildMailReport(){
   const [shiftName]= $("#shift").value.split("|");
   const prev=cleanBulletText($("#previousAbnormal").value, false);
   const issues=cleanBulletText($("#issues").value, false);
-  const during=cleanBulletText($("#duringText").value, false);
+  const during=cleanBulletText(appendRoutineCheckToEnd($("#duringText").value), false);
   const final=cleanBulletText($("#finalIssues").value, false);
   const staff=$("#staff").value.trim();
 
@@ -1100,7 +1118,18 @@ $("#btnJobSave").addEventListener("click", async () => {
     const timePrefix = r.gio || formatHHMMtoH($("#jobTime").value) || formatHHMMtoH(nowHHMM());
     const entryLine = timePrefix ? `${timePrefix} ${text}` : text;
     const dt = $("#duringText");
-    dt.value = (dt.value.trim() ? dt.value.replace(/\s+$/, "") + "\n" : "") + "- " + entryLine;
+    const routineStripped = DEFAULT_DURING_TEXT.replace(/^[-•*\s]+/, "").trim().toLowerCase();
+    const existingLines = dt.value
+      .split(/\n+/)
+      .map(x => x.trim())
+      .filter(x => {
+        const s = x.replace(/^[-•*\s]+/, "").trim();
+        return s.length > 0 && s.toLowerCase() !== routineStripped;
+      })
+      .map(x => "- " + x.replace(/^[-•*\s]+/, "").trim());
+    existingLines.push("- " + entryLine);
+    existingLines.push("- " + DEFAULT_DURING_TEXT);
+    dt.value = existingLines.join("\n");
     $("#jobText").value = "";
     jobTimeTouched = false;
     $("#jobTime").value = nowHHMM();
@@ -1248,7 +1277,7 @@ $("#newShift").addEventListener("click",()=>{
   $("#finalIssues").value = inheritedIssues;
   finalIssuesManualModified = false;
 
-  $("#duringText").value = DEFAULT_DURING_TEXT;
+  $("#duringText").value = "- " + DEFAULT_DURING_TEXT;
   $("#jobText").value = "";
   $("#jobStatus").textContent = "";
 
@@ -1276,6 +1305,8 @@ setCurrentDateIfEmpty();
 if(!hasDraft){
   syncRoster(false);
 }
+
+$("#duringText").value = appendRoutineCheckToEnd($("#duringText").value);
 
 [receivePhase, handoverPhase].forEach(p => {
   updateCheckboxVisuals(p);
