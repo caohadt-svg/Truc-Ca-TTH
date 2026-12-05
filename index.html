@@ -93,6 +93,8 @@ button{cursor:pointer}
   box-shadow:0 2px 6px rgba(234,88,12,0.05);
 }
 .card-title{font-size:16px;font-weight:800;margin:0 0 12px;color:#1e293b}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.card-head .card-title{margin:0}
 .section-label{font-size:12.5px;color:var(--muted);font-weight:700;margin:14px 0 8px;text-transform:uppercase;letter-spacing:.03em}
 
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -169,6 +171,7 @@ textarea.xl{min-height:340px}
 .alarm-clickable{cursor:pointer}
 
 .btn{border:1px solid var(--line);background:white;border-radius:10px;min-height:44px;padding:8px 12px;font-weight:700;color:#334155;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:13px}
 .btn.primary{background:var(--orange-brand);border-color:var(--orange-brand);color:white}
 .btn.success{background:var(--ok);border-color:var(--ok);color:white}
 .btn.danger{color:var(--danger);border-color:#fecaca;background:#fef2f2}
@@ -235,7 +238,7 @@ textarea.xl{min-height:340px}
   <section data-page="general">
     <div class="card">
       <h2 class="card-title">Thông tin ca trực</h2>
-      <div class="grid2">
+      <div class="grid3">
         <div><label class="field">Ngày trực</label><input id="workDate" type="date"></div>
         <div><label class="field">Kíp trực</label>
           <select id="kip">
@@ -250,7 +253,6 @@ textarea.xl{min-height:340px}
             <option value="Khuya|23h00-07h00">Khuya · 23h00–07h00</option>
           </select>
         </div>
-        <div><label class="field">Thời gian</label><input id="shiftTime" readonly></div>
       </div>
       <div class="metric">
         <label class="field">1. Nhân sự</label>
@@ -261,11 +263,15 @@ textarea.xl{min-height:340px}
     <div id="receiveMount"></div>
   </section>
 
-  <!-- TAB 2: CÔNG TÁC CA TRƯỚC = mục 3 -->
+  <!-- TAB 2: THAO TÁC CA TRƯỚC = mục 3 -->
   <section data-page="prev" class="hidden">
     <div class="card">
-      <h2 class="card-title">3. Bất thường ca trước / Thao tác ca trước</h2>
-      <textarea id="previousAbnormal" class="tall" data-bullet placeholder="Mỗi nội dung một dòng."></textarea>
+      <div class="card-head">
+        <h2 class="card-title">3. Thao tác ca trước</h2>
+        <button class="btn sm" type="button" id="btnLoadPrevShift">Tải lại từ sổ ca trước</button>
+      </div>
+      <p class="hint" id="prevShiftHint">Đang tự động lấy thao tác của ca trước từ Google Sheets…</p>
+      <textarea id="previousAbnormal" class="tall" data-bullet placeholder="Tự động điền từ sổ công tác ca trước hoặc nhập thêm mỗi nội dung một dòng."></textarea>
     </div>
   </section>
 
@@ -293,7 +299,7 @@ textarea.xl{min-height:340px}
       </div>
       <div class="report-actions">
         <button class="btn primary" type="button" id="btnJobSave">Ghi vào sổ công tác</button>
-        <button class="btn" type="button" id="btnJobRefresh">Làm mới ca hiện tại</button>
+        <button class="btn" type="button" id="btnJobRefresh">Đồng bộ ca từ máy chủ</button>
       </div>
       <div id="jobStatus" class="status" aria-live="polite"></div>
     </div>
@@ -357,10 +363,8 @@ textarea.xl{min-height:340px}
 const app = document.getElementById('app');
 
 /* ====== CẤU HÌNH ======
-   - Nếu trang này chạy bên trong Apps Script (HtmlService): để trống WEBAPP_URL.
-   - Nếu trang này đặt ở nơi khác (GitHub Pages, hosting...): dán link Web app Apps Script
-     (dạng https://script.google.com/macros/s/.../exec) vào WEBAPP_URL. */
-const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzj6NiPgXEQxc51BUu4AMZd2_AOO0pPFCnW23G3287l7wWDq12C7ciKPzru-DSYRG0-/exec";
+   Link Web App Apps Script (đuôi /exec) để ghi & đọc dữ liệu từ Google Sheets */
+const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzj6NiPgXEQxc51BUu4AMZd2_A000pPFCnW2328717wWDq12C7ciKPzru-DSYRG0-/exec";
 
 const APP_PASS = "Ndqt1hacn";
 const AUTH_KEY = "qt_shift_auth_state";
@@ -405,10 +409,11 @@ const roster = {
   E:["Phạm Tiến Sỹ","Trịnh Dương Thọ"]
 };
 const U = ["1A","1B","2A","2B"];
-const STORE_KEY = "qt_shift_report_v15";
+const STORE_KEY = "qt_shift_report_v16";
 const DEFAULT_DURING_TEXT = "- VHV kiểm tra định kỳ thiết bị làm việc bình thường.";
 const SHIFT_ORDER = ["Sáng|07h00-15h00","Chiều|15h00-23h00","Khuya|23h00-07h00"];
 let finalIssuesManualModified = false;
+let prevShiftManualModified = false;
 
 const $ = (s, el=app) => el.querySelector(s);
 const $$ = (s, el=app) => [...el.querySelectorAll(s)];
@@ -791,6 +796,10 @@ $$("textarea[data-bullet]").forEach(tx => {
   tx.addEventListener("input", saveDraft);
 });
 
+$("#previousAbnormal").addEventListener("input", () => {
+  prevShiftManualModified = true;
+});
+
 $("#finalIssues").addEventListener("input", () => {
   finalIssuesManualModified = true;
 });
@@ -808,12 +817,23 @@ function nowHHMM(){
   const d=new Date();
   return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
 }
+function formatHHMMtoH(hhmm){
+  const m = String(hhmm || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+  if(!m) return "";
+  return m[1].padStart(2,"0") + "h" + m[2];
+}
+function getShiftTimeRange(){
+  return ($("#shift").value.split("|")[1] || "");
+}
+function getShiftIndex(){
+  const idx = SHIFT_ORDER.indexOf($("#shift").value);
+  return idx < 0 ? 0 : idx;
+}
 
 function setCurrentDateIfEmpty(){
   if($("#workDate").value) return;
   $("#workDate").value = todayISO();
 }
-function syncShift(){ $("#shiftTime").value=$("#shift").value.split("|")[1] }
 function syncRoster(force=false){
   const currentKip = $("#kip").value;
   const people = (roster[currentKip] || []).join(", ");
@@ -825,7 +845,16 @@ function syncReceiveRoster(){
   if(k) $("#receivePeople").value=roster[k].join(", ") + ` ( Kíp ${k})`;
 }
 
-$("#shift").addEventListener("change",()=>{syncShift();saveDraft()});
+$("#shift").addEventListener("change",()=>{
+  prevShiftManualModified = false;
+  saveDraft();
+  loadPrevShiftFromServer(false);
+});
+$("#workDate").addEventListener("change",()=>{
+  prevShiftManualModified = false;
+  saveDraft();
+  loadPrevShiftFromServer(false);
+});
 $("#kip").addEventListener("change",()=>{syncRoster(true);saveDraft()});
 $("#receiveKip").addEventListener("change",()=>{syncReceiveRoster();saveDraft()});
 ["#workDate","#staff","#handoverPeople","#receivePeople"].forEach(s=>{
@@ -844,7 +873,8 @@ function cleanBulletText(text, compact=false){
   const sep = compact ? "\n" : "\n\n";
   return valid.map(x => {
     let clean = x.replace(/^[-•*]\s*/, "").trim();
-    if(clean.length > 0){
+    // Chỉ viết hoa chữ cái đầu nếu không bắt đầu bằng mốc giờ (ví dụ 23h05 ...)
+    if(clean.length > 0 && !/^\d{1,2}h\d{2}/.test(clean)){
       clean = clean.charAt(0).toUpperCase() + clean.slice(1);
     }
     return "- " + clean;
@@ -979,7 +1009,7 @@ function buildMailReport(){
 
            Cc: CBNV PXVH – NMNĐ Quảng Trạch.
 
-HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${$("#kip").value}) báo cáo tình hình trực ca ${shiftName} thử nghiệm ngày: ${vnDate($("#workDate").value)} (từ ${$("#shiftTime").value}) như sau:
+HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${$("#kip").value}) báo cáo tình hình trực ca ${shiftName} thử nghiệm ngày: ${vnDate($("#workDate").value)} (từ ${getShiftTimeRange()}) như sau:
 
 I. Nhận ca:
 
@@ -989,7 +1019,7 @@ I. Nhận ca:
 
 ${phaseText(receivePhase, false)}
 
-3. Bất thường ca trước:
+3. Thao tác ca trước:
 
 ${prev}
 
@@ -1103,6 +1133,39 @@ function fillSelect(sel, arr){
   if(arr.includes(keep)) sel.value = keep;
 }
 
+function applyPrevShiftData(prev, force=false){
+  const hint = $("#prevShiftHint");
+  const box = $("#previousAbnormal");
+  if(!prev){
+    if(hint) hint.textContent = "Không lấy được dữ liệu ca trước.";
+    return;
+  }
+  const list = Array.isArray(prev.items) ? prev.items : [];
+  if(hint){
+    hint.textContent = list.length
+      ? `Đã lấy ${list.length} thao tác từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`
+      : `Không có thao tác nào được ghi trong ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
+  }
+  if(force || (!prevShiftManualModified && !box.value.replace(/^[-•*\s]+/g, "").trim())){
+    box.value = list.length ? list.map(x => "- " + x).join("\n") : "";
+    saveDraft();
+  }
+}
+
+async function loadPrevShiftFromServer(force=false){
+  const hint = $("#prevShiftHint");
+  if(hint) hint.textContent = "Đang tải thao tác ca trước từ Google Sheets…";
+  try{
+    const prev = await api("apiPrevShift", {
+      ngayCa: $("#workDate").value,
+      caIndex: getShiftIndex()
+    });
+    applyPrevShiftData(prev, force);
+  }catch(e){
+    if(hint) hint.textContent = "Chưa tải được thao tác ca trước: " + e.message;
+  }
+}
+
 async function loadServerInfo(){
   const box = $("#serverShift");
   try{
@@ -1111,6 +1174,9 @@ async function loadServerInfo(){
     fillSelect($("#jobType"), info.phanLoai);
     box.textContent = `Máy chủ: ${info.now} · ${info.caLabel} · Kíp ${info.kip} đang trực`;
     box.classList.remove("err");
+    if(info.prevShift){
+      applyPrevShiftData(info.prevShift, false);
+    }
   }catch(e){
     box.textContent = "Không kết nối được máy chủ: " + e.message;
     box.classList.add("err");
@@ -1119,6 +1185,10 @@ async function loadServerInfo(){
 
 $("#jobTime").addEventListener("input", () => { jobTimeTouched = true; });
 $("#btnJobRefresh").addEventListener("click", loadServerInfo);
+$("#btnLoadPrevShift").addEventListener("click", () => {
+  prevShiftManualModified = false;
+  loadPrevShiftFromServer(true);
+});
 
 $("#btnJobSave").addEventListener("click", async () => {
   const st = $("#jobStatus");
@@ -1140,8 +1210,11 @@ $("#btnJobSave").addEventListener("click", async () => {
       time: jobTimeTouched ? $("#jobTime").value : "",
       text
     });
+    // Ghi vào mục "Nội dung trong ca (đưa vào báo cáo)" kèm giờ (vd: - 23h05 nhà thầu làm...)
+    const timePrefix = r.gio || formatHHMMtoH($("#jobTime").value) || formatHHMMtoH(nowHHMM());
+    const entryLine = timePrefix ? `${timePrefix} ${text}` : text;
     const dt = $("#duringText");
-    dt.value = (dt.value.trim() ? dt.value.replace(/\s+$/, "") + "\n" : "") + "- " + text;
+    dt.value = (dt.value.trim() ? dt.value.replace(/\s+$/, "") + "\n" : "") + "- " + entryLine;
     $("#jobText").value = "";
     jobTimeTouched = false;
     $("#jobTime").value = nowHHMM();
@@ -1158,6 +1231,7 @@ function switchTab(targetTab){
   $$(".tab").forEach(x=>x.classList.toggle("active", x.dataset.tab === targetTab));
   $$("[data-page]").forEach(p=>p.classList.toggle("hidden", p.dataset.page !== targetTab));
   if(targetTab === "report") $("#reportText").value = buildMailReport();
+  if(targetTab === "prev") loadPrevShiftFromServer(false);
   if(targetTab === "during"){
     if(!jobTimeTouched) $("#jobTime").value = nowHHMM();
     loadServerInfo();
@@ -1221,6 +1295,7 @@ function saveDraft(){
     const data={
       workDate:$("#workDate").value, kip:$("#kip").value, shift:$("#shift").value,
       staff:$("#staff").value, previousAbnormal:$("#previousAbnormal").value,
+      prevShiftManualModified,
       issues:$("#issues").value, duringText:$("#duringText").value,
       finalIssues:$("#finalIssues").value, finalIssuesManualModified,
       handoverPeople:$("#handoverPeople").value,
@@ -1239,7 +1314,8 @@ function loadDraft(){
     if(d.kip) $("#kip").value=d.kip;
     if(d.shift) $("#shift").value=d.shift;
     if(d.staff) $("#staff").value=d.staff;
-    if(d.previousAbnormal) $("#previousAbnormal").value=d.previousAbnormal;
+    if(d.previousAbnormal !== undefined) $("#previousAbnormal").value=d.previousAbnormal;
+    prevShiftManualModified = d.prevShiftManualModified === true;
     if(d.issues) $("#issues").value = d.issues;
     if(d.duringText !== undefined) $("#duringText").value = d.duringText;
     if(d.finalIssues) $("#finalIssues").value=d.finalIssues;
@@ -1261,15 +1337,15 @@ window.addEventListener("pagehide", saveDraft);
 $("#newShift").addEventListener("click",()=>{
   if(!confirm("Xác nhận bàn giao và khởi tạo ca trực mới?")) return;
 
-  // Lấy giá trị ca cũ TRƯỚC khi xóa dữ liệu
   const oldShift = $("#shift").value;
   const oldDate  = $("#workDate").value;
   const nextKip  = $("#receiveKip").value;
   const nextShift = SHIFT_ORDER[(SHIFT_ORDER.indexOf(oldShift) + 1) % SHIFT_ORDER.length];
-  // Khuya → Sáng thì sang ngày hôm sau; Sáng → Chiều → Khuya giữ nguyên ngày bắt đầu ca
   const nextDate = oldDate ? (oldShift.startsWith("Khuya") ? addDays(oldDate, 1) : oldDate) : todayISO();
 
   const inheritedIssues = $("#finalIssues").value.trim() ? $("#finalIssues").value : $("#issues").value;
+  // Lấy thao tác của ca vừa kết thúc để chuyển sang "3. Thao tác ca trước" của ca mới
+  const finishedShiftWork = $("#duringText").value.trim();
 
   $$(".phase input[type='checkbox']").forEach(cb => cb.checked = false);
   $$(".phase input:not([type='checkbox'])").forEach(inp => inp.value = "");
@@ -1281,7 +1357,8 @@ $("#newShift").addEventListener("click",()=>{
   $$('[data-f="oil"]', receivePhase).forEach(el => el.value = "190");
   $$('[data-f="oil"]', handoverPhase).forEach(el => el.value = "190");
 
-  $("#previousAbnormal").value = "";
+  $("#previousAbnormal").value = finishedShiftWork;
+  prevShiftManualModified = false;
 
   $("#issues").value = inheritedIssues;
   $("#finalIssues").value = inheritedIssues;
@@ -1298,7 +1375,6 @@ $("#newShift").addEventListener("click",()=>{
   if(nextKip) $("#kip").value = nextKip;
   $("#workDate").value = nextDate;
 
-  syncShift();
   syncRoster(true);
 
   [receivePhase, handoverPhase].forEach(p => {
@@ -1309,12 +1385,12 @@ $("#newShift").addEventListener("click",()=>{
   });
 
   saveDraft();
+  loadPrevShiftFromServer(false);
   switchTab("general");
 });
 
 const hasDraft = loadDraft();
 setCurrentDateIfEmpty();
-syncShift();
 if(!hasDraft){
   syncRoster(false);
 }
