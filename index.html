@@ -154,8 +154,9 @@ input:focus,select:focus,textarea:focus{
   box-shadow:0 0 0 3px rgba(234,88,12,0.15);
 }
 textarea{min-height:105px;resize:vertical;line-height:1.45}
-textarea.tall{min-height:140px}
-textarea.xl{min-height:140px}
+textarea.tall{min-height:280px}
+textarea.xl{min-height:340px}
+textarea.job-input-compact{min-height:140px}
 .metric{margin-top:10px}
 .sub-panel{background:var(--soft);padding:11px;border-radius:10px;border:1px dashed #fdba74;margin-top:8px}
 .head4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:12px;color:var(--muted);margin:0 0 4px}
@@ -286,7 +287,7 @@ textarea.xl{min-height:140px}
       </div>
       <div class="metric">
         <label class="field">Nội dung công tác</label>
-        <textarea id="jobText" class="tall" placeholder="Ví dụ: nhà thầu chạy bơm CWP 2A"></textarea>
+        <textarea id="jobText" class="job-input-compact" placeholder="Ví dụ: nhà thầu chạy bơm CWP 2A"></textarea>
       </div>
       <div class="report-actions">
         <button class="btn primary" type="button" id="btnJobSave">Ghi vào sổ công tác</button>
