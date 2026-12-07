@@ -380,7 +380,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     </div>
 
     <div class="card">
-      <h2 class="card-title">Nội dung trong ca (đưa vào báo cáo)</h2>
+      <h2 class="card-title">Công tác trong ca</h2>
       <textarea id="duringText" class="xl" data-bullet></textarea>
     </div>
   </section>
@@ -479,8 +479,8 @@ return `
     <label class="field">Hệ thống bơm tuần hoàn</label>
     <div class="cwp-row">${U.map(u=>`<label class="choice-cwp"><input type="checkbox" data-f="cwp" value="${u}">CWP ${u}</label>`).join("")}</div>
     <div class="sub-panel hidden" data-cwp-amps>
-      <label class="field">Dòng điện làm việc của bơm tuần hoàn (A)</label>
-      <div class="amp-grid">${U.map(u=>`<div class="amp-item hidden" data-amp-wrap="${u}"><label>CWP ${u}</label><input inputmode="decimal" data-decimal data-f="cwpAmp" data-unit="${u}" placeholder="A"></div>`).join("")}</div>
+      <label class="field">Dòng điện làm việc của bơm tuần hoàn</label>
+      <div class="amp-grid">${U.map(u=>`<div class="amp-item hidden" data-amp-wrap="${u}"><label>CWP ${u}</label><input inputmode="decimal" data-decimal data-f="cwpAmp" data-unit="${u}"></div>`).join("")}</div>
     </div>
   </div>
 
@@ -1373,8 +1373,8 @@ function applyDefects(list){
   currentDefects = list;
   $("#issues").textContent = formatDefects(currentDefects, "sec4", false);
   $("#defectHint").textContent = currentDefects.length
-    ? `Có ${currentDefects.length} khiếm khuyết đang tồn tại (cập nhật lúc ${nowHHMM()}). Danh sách chỉ xem, sửa trong Google Sheets.`
-    : "Hiện không có khiếm khuyết nào ở trạng thái Tồn tại. Danh sách chỉ xem, sửa trong Google Sheets.";
+    ? `Có ${currentDefects.length} khiếm khuyết đang tồn tại (cập nhật lúc ${nowHHMM()}).`
+    : "Hiện không có khiếm khuyết nào ở trạng thái Tồn tại.";
   saveDraft();
 }
 
