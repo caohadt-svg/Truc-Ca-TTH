@@ -177,6 +177,8 @@ textarea.job-input-compact{min-height:140px}
 .btn:disabled{opacity:.55;cursor:default}
 .status{font-size:13px;margin-top:8px;color:var(--ok);font-weight:700}
 .status.err, .hint.err{color:var(--danger)}
+input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#64748b;cursor:not-allowed}
+.lockbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;padding:8px 12px;margin:8px 0 0;font-size:13.5px;font-weight:700;color:#92400e}
 .hint{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 10px;line-height:1.4}
 .writer-box{
   display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
@@ -241,6 +243,14 @@ textarea.job-input-compact{min-height:140px}
       <button class="btn primary" type="button" id="btnStartCurrent">Bắt đầu ca hiện tại</button>
       <button class="btn" type="button" id="btnKeepDraft">Giữ bản nháp cũ</button>
     </div>
+  </div>
+
+  <div id="lockBar" class="lockbar hidden">
+    <span id="lockText"></span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn sm hidden" type="button" id="btnClaim2">Nhận quyền ghi</button>
+      <button class="btn sm" type="button" id="btnRecheck">Kiểm tra lại</button>
+    </span>
   </div>
 
   <div class="tabs">
@@ -381,10 +391,7 @@ textarea.job-input-compact{min-height:140px}
     </div>
 
     <div class="card">
-      <h2 class="card-title">Lưu giao ca lên sổ</h2>
-      <p class="hint">Kíp sau mở app sẽ thấy dữ liệu này làm đầu ca. Bấm "Bắt đầu ca mới" ở tab Báo cáo cũng tự lưu. Lưu nhiều lần thì cập nhật cùng một bản.</p>
-      <button class="btn primary" type="button" id="btnSaveHandover" style="width:100%">Lưu giao ca lên sổ</button>
-      <div id="handoverStatus" class="status" aria-live="polite"></div>
+      <p class="hint" style="margin:0">Giao ca được lưu lên sổ khi bạn bấm nút "Giao ca" ở tab Báo cáo, và tự lưu mỗi khi bạn mở tab Báo cáo. Chỉ lưu được trong thời gian của ca.</p>
     </div>
   </section>
 
@@ -397,9 +404,10 @@ textarea.job-input-compact{min-height:140px}
       <div class="report-actions">
         <button class="btn primary" type="button" id="copyMailReport">Chép gửi Mail</button>
         <button class="btn success" type="button" id="copyGroupReport">Chép gửi Group</button>
-        <button class="btn danger btn-reset-span" type="button" id="newShift">Bắt đầu ca mới</button>
+        <button class="btn danger btn-reset-span" type="button" id="newShift">Giao ca</button>
       </div>
       <div id="status" class="status" aria-live="polite"></div>
+      <div id="handoverState" class="hint" style="margin-top:6px"></div>
     </div>
   </section>
 </main>
@@ -438,6 +446,10 @@ let draftLoaded = false;
 let jobTimeTouched = false;
 let pendingSig = "";
 let pendingReqId = "";
+let handoverRev = 0;
+let handoverSavedRev = 0;
+let savingHandover = false;
+let expiresAt = 0;
 
 const session = { pin: localStorage.getItem(PIN_KEY) || "", boot: null, fullBoot: null };
 
@@ -727,6 +739,11 @@ $("#finalIssues").addEventListener("input", () => {
 });
 
 $("#jobText").addEventListener("input", saveDraft);
+
+/* Đánh dấu phần Giao ca đã bị sửa (để chỉ tự lưu khi có thay đổi thật) */
+["#handoverMount", "#finalIssues", "#handoverPeople"].forEach(sel => {
+  ["input", "change"].forEach(ev => $(sel).addEventListener(ev, () => { handoverRev++; }));
+});
 
 function todayISO(){
   const d=new Date();
@@ -1037,13 +1054,22 @@ async function copyText(text, msg){
   $("#status").textContent = ok ? msg : "Đã chọn toàn bộ nội dung — hãy bấm Copy.";
 }
 
+/* Người không thuộc ca vẫn chép được báo cáo nhưng phải xác nhận */
+function confirmCopy(){
+  const b = session.boot;
+  if(b && !b.eligible) return confirm("Bạn không thuộc ca này. Vẫn chép báo cáo?");
+  return true;
+}
+
 $("#copyMailReport").addEventListener("click",async()=>{
+  if(!confirmCopy()) return;
   const content = buildMailReport();
   $("#reportText").value = content;
   await copyText(content, "Đã sao chép nội dung gửi Email.");
 });
 
 $("#copyGroupReport").addEventListener("click",async()=>{
+  if(!confirmCopy()) return;
   const content = buildGroupReport();
   $("#reportText").value = content;
   await copyText(content, "Đã sao chép nội dung gửi Group.");
@@ -1106,7 +1132,7 @@ function applyLists(b){
 }
 
 /* ----- Quyền ghi ----- */
-function updateWriterUI(b){
+function renderWriterBox(b){
   const txt = $("#writerText"), claim = $("#btnClaim"), save = $("#btnJobSave");
   claim.classList.add("hidden");
   if(!b){
@@ -1137,6 +1163,51 @@ function updateWriterUI(b){
   save.disabled = true;
 }
 
+function setBoot(b, full){
+  session.boot = b;
+  if(full) session.fullBoot = b;
+  expiresAt = (b && b.eligible && b.windowEnd && b.serverNowMs)
+    ? Date.now() + (b.windowEnd - b.serverNowMs) : 0;
+}
+
+function updateWriterUI(b){
+  renderWriterBox(b);
+  applyEditLock();
+}
+
+function draftIsCurrentShift(b){
+  return !!b && $("#workDate").value === b.ctx.ngayCa && getShiftIndex() === b.ctx.caIndex;
+}
+
+/* Cho nhập liệu khi: thuộc ca đang trực, còn trong giờ ca, bản nháp đúng ca hiện tại,
+   và (chưa ai giữ quyền ghi hoặc chính mình đang giữ). Ngược lại chỉ xem. */
+function editState(){
+  const b = session.boot;
+  if(!b) return { ok: true };   // chưa kết nối máy chủ: cho nhập tạm, server vẫn chặn khi ghi
+  if(!b.eligible) return { ok: false, canClaim: false,
+    reason: `${b.person.ten} không thuộc ${b.ctx.caLabel} (Kíp ${b.ctx.kip}) — chỉ xem.` };
+  if(!draftIsCurrentShift(b)) return { ok: false, canClaim: false,
+    reason: "Bản nháp này không phải của ca đang trực — chỉ xem." };
+  if(expiresAt && Date.now() > expiresAt) return { ok: false, canClaim: false,
+    reason: "Đã hết thời gian trong ca — chỉ xem. Giao ca chỉ lưu được trong ca." };
+  if(b.writer && b.writer !== b.person.ten) return { ok: false, canClaim: true,
+    reason: `Đang do ${b.writer} ghi — bạn chỉ xem.` };
+  return { ok: true };
+}
+
+function applyEditLock(){
+  const st = editState();
+  $$("input, select, textarea").forEach(el => {
+    if(el.readOnly) return;            // ô chỉ đọc giữ nguyên để còn bôi đen, chép
+    el.disabled = !st.ok;
+  });
+  ["btnLoadHandover", "btnLoadPrevShift", "newShift"].forEach(id => { $("#" + id).disabled = !st.ok; });
+  if(!st.ok) $("#btnJobSave").disabled = true;
+  $("#lockBar").classList.toggle("hidden", st.ok);
+  if(!st.ok) $("#lockText").textContent = st.reason;
+  $("#btnClaim2").classList.toggle("hidden", !st.canClaim);
+}
+
 function handleApiError(e){
   if(isPinErr(e)){
     logout(cleanErr(e));
@@ -1145,11 +1216,26 @@ function handleApiError(e){
   return false;
 }
 
+async function fullRefresh(){
+  const box = $("#serverShift");
+  try{
+    const b = await api("apiBoot", {});
+    applyBoot(b, true);
+  }catch(e){
+    if(handleApiError(e)) return;
+    const m = "Không kết nối được máy chủ: " + cleanErr(e);
+    box.textContent = m;
+    box.classList.add("err");
+    $("#lockText").textContent = m;
+  }
+}
+
 async function refreshState(){
+  if(!session.fullBoot) return fullRefresh();   // chưa từng tải đủ dữ liệu (ví dụ mở app lúc mất mạng)
   const box = $("#serverShift");
   try{
     const b = await api("apiBoot", { light: true });
-    session.boot = Object.assign({}, session.fullBoot || {}, b);
+    setBoot(Object.assign({}, session.fullBoot || {}, b), false);
     applyLists(b);
     box.textContent = `Máy chủ: ${b.now} · ${b.ctx.caLabel} · Kíp ${b.ctx.kip} đang trực`;
     box.classList.remove("err");
@@ -1164,7 +1250,7 @@ async function refreshState(){
 
 $("#btnJobRefresh").addEventListener("click", refreshState);
 
-$("#btnClaim").addEventListener("click", async () => {
+async function doClaim(){
   const b = session.boot;
   if(!b) return;
   const st = $("#jobStatus");
@@ -1180,10 +1266,15 @@ $("#btnClaim").addEventListener("click", async () => {
     st.textContent = "Bạn đang giữ quyền ghi ca này.";
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = "Chưa nhận được quyền ghi: " + cleanErr(e);
+    const m = "Chưa nhận được quyền ghi: " + cleanErr(e);
+    st.textContent = m;
     st.classList.add("err");
+    $("#lockText").textContent = m;
   }
-});
+}
+$("#btnClaim").addEventListener("click", doClaim);
+$("#btnClaim2").addEventListener("click", doClaim);
+$("#btnRecheck").addEventListener("click", fullRefresh);
 
 /* ----- Khiếm khuyết (chỉ đọc) ----- */
 function applyDefects(list){
@@ -1203,8 +1294,7 @@ $("#btnReloadDefects").addEventListener("click", async () => {
   hint.textContent = "Đang tải…";
   try{
     const b = await api("apiBoot", {});
-    session.boot = b;
-    session.fullBoot = b;
+    setBoot(b, true);
     applyDefects(b.defects);
   }catch(e){
     if(handleApiError(e)) return;
@@ -1268,23 +1358,27 @@ async function saveHandoverToServer(){
   });
 }
 
-$("#btnSaveHandover").addEventListener("click", async () => {
-  const st = $("#handoverStatus");
-  const btn = $("#btnSaveHandover");
-  st.classList.remove("err");
-  st.textContent = "Đang lưu giao ca lên sổ…";
-  btn.disabled = true;
+async function autoSaveHandover(){
+  const st = $("#handoverState");
+  if(savingHandover || !session.pin || !session.boot) return;
+  if(handoverRev === handoverSavedRev) return;   // chưa sửa gì ở phần Giao ca thì không lưu, tránh ghi đè bản đã lưu
+  if(!editState().ok) return;                    // chỉ người đang được ghi, trong giờ ca
+  const rev = handoverRev;
+  savingHandover = true;
   try{
     const r = await saveHandoverToServer();
-    st.textContent = `Đã lưu giao ca ${r.maCa} lúc ${r.gioLuu}.`;
+    handoverSavedRev = rev;
+    st.classList.remove("err");
+    st.textContent = `Đã tự lưu giao ca lên sổ lúc ${r.gioLuu}. Bấm "Giao ca" khi kết thúc ca.`;
   }catch(e){
     if(!handleApiError(e)){
-      st.textContent = "Chưa lưu được: " + cleanErr(e);
+      st.textContent = "Chưa tự lưu được giao ca: " + cleanErr(e);
       st.classList.add("err");
+      if(/giữ quyền ghi|không thuộc/.test(cleanErr(e))) refreshState();
     }
   }
-  btn.disabled = false;
-});
+  savingHandover = false;
+}
 
 /* ----- Thao tác ca trước (từ sổ công tác) ----- */
 function applyPrevShiftData(prev, force=false){
@@ -1402,7 +1496,7 @@ function showLogin(msg){
 }
 function logout(msg){
   session.pin = "";
-  session.boot = null;
+  setBoot(null);
   localStorage.removeItem(PIN_KEY);
   $("#whoami").textContent = "Chưa đăng nhập";
   updateWriterUI(null);
@@ -1445,7 +1539,7 @@ function showDraftNotice(b){
     `Ca hiện tại là ${c.caLabel} ngày ${vnDate(c.ngayCa)} (Kíp ${c.kip}).`;
   $("#draftNotice").classList.remove("hidden");
 }
-$("#btnKeepDraft").addEventListener("click", () => $("#draftNotice").classList.add("hidden"));
+$("#btnKeepDraft").addEventListener("click", () => { $("#draftNotice").classList.add("hidden"); applyEditLock(); });
 $("#btnStartCurrent").addEventListener("click", () => {
   if(session.fullBoot) startCurrentShift(session.fullBoot);
 });
@@ -1467,7 +1561,8 @@ function resetForm(){
   $("#jobText").value = "";
   $("#jobStatus").textContent = "";
   $("#prevNote").value = "";
-  $("#handoverStatus").textContent = "";
+  $("#handoverState").textContent = "";
+  handoverSavedRev = handoverRev;
   $("#receiveKip").value = "";
   $("#receivePeople").value = "";
   pendingSig = "";
@@ -1496,15 +1591,41 @@ function startCurrentShift(b){
     $("#handoverHint").textContent = `${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ. Bạn nhập đầu ca bằng tay hoặc bấm tải lại sau.`;
   }
 
+  applyNextKip(b);
   draftLoaded = true;
   $("#draftNotice").classList.add("hidden");
   saveDraft();
   loadPrevShiftFromServer(true);
+  applyEditLock();
+}
+
+/* Cập nhật ô "1. Nhân sự" theo thế ca, chỉ khi ô còn là danh sách mặc định của kíp (chưa ai sửa tay) */
+function syncStaffFromServer(b){
+  const auto = (b.staff || []).join(", ");
+  const oldKip = $("#kip").value;
+  // Kíp của ca do chu kỳ quyết định: bản nháp cùng ca thì kíp phải trùng với máy chủ
+  if(b.ctx.kip && oldKip !== b.ctx.kip) $("#kip").value = b.ctx.kip;
+  if(auto){
+    const bases = [oldKip, b.ctx.kip].map(k => (roster[k] || []).join(", "));
+    const cur = $("#staff").value.trim();
+    if(!cur || bases.includes(cur)) $("#staff").value = auto;
+    const hp = $("#handoverPeople").value.trim();
+    if(!hp || bases.includes(hp)) $("#handoverPeople").value = $("#staff").value;
+  }
+  applyNextKip(b);
+  saveDraft();
+}
+
+/* Tự điền "Kíp nhận ca" và nhân sự nhận ca theo chu kỳ (có tính thế ca), chỉ khi còn trống */
+function applyNextKip(b){
+  const n = b.next;
+  if(!n || !n.kip || $("#receiveKip").value) return;
+  $("#receiveKip").value = n.kip;
+  $("#receivePeople").value = (n.staff || []).join(", ") + ` ( Kíp ${n.kip})`;
 }
 
 function applyBoot(b, init){
-  session.boot = b;
-  session.fullBoot = b;
+  setBoot(b, true);
   $("#whoami").textContent = `${b.person.ten} · Kíp ${b.person.kip}`;
   applyLists(b);
   cacheLists(b);
@@ -1523,11 +1644,13 @@ function applyBoot(b, init){
     } else {
       applyDefects(b.defects);
       $("#draftNotice").classList.add("hidden");
-      if(b.prevHandover && !$("#handoverHint").dataset.done){
-        $("#handoverHint").textContent = `Đang dùng bản nháp của ca này. Giao ca trước có sẵn trên sổ (${b.prevHandover.caLabel} ngày ${vnDate(b.prevHandover.ngayCa)}); bấm "Tải lại từ giao ca trước" nếu muốn điền lại đầu ca.`;
-      }
+      syncStaffFromServer(b);
+      $("#handoverHint").textContent = b.prevHandover
+        ? `Đang dùng bản nháp của ca này. Giao ca trước có sẵn trên sổ (${b.prevHandover.caLabel} ngày ${vnDate(b.prevHandover.ngayCa)}); bấm "Tải lại từ giao ca trước" nếu muốn điền lại đầu ca.`
+        : `Đang dùng bản nháp của ca này. ${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ.`;
     }
   }
+  applyEditLock();
 }
 
 async function startup(){
@@ -1553,7 +1676,10 @@ async function startup(){
 function switchTab(targetTab){
   $$(".tab").forEach(x=>x.classList.toggle("active", x.dataset.tab === targetTab));
   $$("[data-page]").forEach(p=>p.classList.toggle("hidden", p.dataset.page !== targetTab));
-  if(targetTab === "report") $("#reportText").value = buildMailReport();
+  if(targetTab === "report"){
+    $("#reportText").value = buildMailReport();
+    autoSaveHandover();
+  }
   if(targetTab === "prev") loadPrevShiftFromServer(false);
   if(targetTab === "during"){
     if(!jobTimeTouched) $("#jobTime").value = nowHHMM();
@@ -1661,7 +1787,7 @@ window.addEventListener("pagehide", saveDraft);
 
 /* ====== BẮT ĐẦU CA MỚI (sau khi giao ca) ====== */
 $("#newShift").addEventListener("click", async () => {
-  if(!confirm("Xác nhận bàn giao và khởi tạo ca trực mới?")) return;
+  if(!confirm("Xác nhận giao ca? Giao ca sẽ được lưu lên sổ cho kíp sau.")) return;
 
   const st = $("#status");
   st.classList.remove("err");
@@ -1670,6 +1796,7 @@ $("#newShift").addEventListener("click", async () => {
   try{
     await saveHandoverToServer();
     saved = true;
+    handoverSavedRev = handoverRev;
   }catch(e){
     if(handleApiError(e)) return;
     const ok = confirm("Chưa lưu được giao ca lên sổ: " + cleanErr(e) +
@@ -1704,6 +1831,11 @@ $("#newShift").addEventListener("click", async () => {
   if(nextKip) $("#kip").value = nextKip;
   $("#workDate").value = nextDate;
   syncRoster(true);
+  const nxt = session.fullBoot && session.fullBoot.next;
+  if(nxt && nxt.kip === nextKip && nxt.staff && nxt.staff.length){
+    $("#staff").value = nxt.staff.join(", ");       // nhân sự ca mới có tính thế ca
+    $("#handoverPeople").value = $("#staff").value;
+  }
 
   $("#handoverHint").textContent = saved
     ? "Đầu ca lấy từ giao ca vừa lưu. Kiểm tra lại số liệu thực tế."
@@ -1713,6 +1845,7 @@ $("#newShift").addEventListener("click", async () => {
   saveDraft();
   loadPrevShiftFromServer(false);
   st.textContent = "";
+  applyEditLock();
   switchTab("general");
 });
 
@@ -1731,6 +1864,7 @@ $("#duringText").value = appendRoutineCheckToEnd($("#duringText").value);
 });
 
 updateWriterUI(null);
+setInterval(applyEditLock, 30000);   // kiểm tra hết giờ ca (không gọi máy chủ)
 startup();
 })();
 </script>
