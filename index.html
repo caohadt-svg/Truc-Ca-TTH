@@ -292,7 +292,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 
   <div class="tabs">
     <button class="tab active" type="button" data-tab="general">Nhận ca</button>
-    <button class="tab" type="button" data-tab="prev">Thao tác ca trước</button>
+    <button class="tab" type="button" data-tab="prev">Ca trước</button>
     <button class="tab" type="button" data-tab="defect">Khiếm khuyết</button>
     <button class="tab" type="button" data-tab="during">Trong ca</button>
     <button class="tab" type="button" data-tab="handover">Giao ca</button>
@@ -320,7 +320,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
         </div>
       </div>
       <div class="metric">
-        <label class="field">1. Nhân sự</label>
+        <label class="field">Nhân sự</label>
         <input id="staff" data-hardlock disabled>
       </div>
     </div>
@@ -339,7 +339,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   <!-- TAB 2: THAO TÁC CA TRƯỚC -->
   <section data-page="prev" class="hidden">
     <div class="card">
-      <h2 class="card-title">3. Thao tác ca trước</h2>
+      <h2 class="card-title">Thao tác / Công tác ca trước</h2>
       <p class="hint" id="prevShiftHint">Đang tự động lấy thao tác của ca trước từ Google Sheets…</p>
       <div id="previousAbnormal" class="readonly-box"></div>
     </div>
@@ -349,7 +349,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   <section data-page="defect" class="hidden">
     <div class="card">
       <div class="card-head">
-        <h2 class="card-title">4. Tồn tại / Bất thường tồn đọng</h2>
+        <h2 class="card-title">Tồn tại / Bất thường tồn đọng</h2>
         <button class="btn sm" type="button" id="btnReloadDefects">Tải lại</button>
       </div>
       <p class="hint" id="defectHint"></p>
@@ -360,7 +360,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   <!-- TAB 4: TRONG CA -->
   <section data-page="during" class="hidden">
     <div class="card">
-      <h2 class="card-title">II. Trong ca – ghi công tác vào sổ</h2>
+      <h2 class="card-title">Ghi công tác vào sổ</h2>
       <p class="hint" id="serverShift">Đang lấy ca hiện tại từ máy chủ…</p>
       <div class="writer-box">
         <span id="writerText">Chưa kết nối máy chủ.</span>
@@ -370,6 +370,12 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
         <div><label class="field">Khu vực / Hệ thống</label><select id="jobArea"></select></div>
         <div><label class="field">Phân loại công tác</label><select id="jobType"></select></div>
         <div><label class="field">Thời điểm (giờ:phút)</label><input id="jobTime" type="time"></div>
+        <div><label class="field">Nhóm báo cáo</label>
+          <select id="jobGroup">
+            <option value="ops">Thao tác</option>
+            <option value="job">Công tác</option>
+          </select>
+        </div>
       </div>
       <div class="metric">
         <label class="field">Nội dung công tác</label>
@@ -382,8 +388,15 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     </div>
 
     <div class="card">
-      <h2 class="card-title">Nội dung trong ca (đưa vào báo cáo)</h2>
-      <textarea id="duringText" class="xl" data-bullet></textarea>
+      <h2 class="card-title">Nội dung trong ca</h2>
+      <div class="metric" style="margin-top:0">
+        <label class="field">Thao tác</label>
+        <textarea id="duringOpsText" class="tall" data-bullet></textarea>
+      </div>
+      <div class="metric">
+        <label class="field">Công tác</label>
+        <textarea id="duringJobText" class="tall" data-bullet placeholder="- Không có công tác."></textarea>
+      </div>
     </div>
   </section>
 
@@ -454,7 +467,8 @@ const DEFAULT_DURING_TEXT = "VHV kiểm tra định kỳ thiết bị làm việ
 const SHIFT_ORDER = ["Sáng|07h00-15h00","Chiều|15h00-23h00","Khuya|23h00-07h00"];
 
 let currentDefects = [];
-let prevShiftText = "";
+let prevShiftOps = [];
+let prevShiftJobs = [];
 let draftLoaded = false;
 let jobTimeTouched = false;
 let pendingSig = "";
@@ -632,8 +646,8 @@ return `
 </div>`;
 }
 
-$("#receiveMount").innerHTML = phaseHTML("2. Tình trạng thiết bị đầu ca");
-$("#handoverMount").innerHTML = phaseHTML("III. Giao ca");
+$("#receiveMount").innerHTML = phaseHTML("Tình trạng thiết bị đầu ca");
+$("#handoverMount").innerHTML = phaseHTML("Tình trạng thiết bị giao ca");
 
 const receivePhase = $("#receiveMount .phase");
 const handoverPhase = $("#handoverMount .phase");
@@ -850,23 +864,80 @@ function appendRoutineCheckToEnd(rawText, routineLine = DEFAULT_DURING_TEXT){
   return lines.join("\n");
 }
 
-function mergeShiftItemsIntoDuring(items){
+const NO_OPS_TEXT = "Không có thao tác.";
+const NO_JOB_TEXT = "Không có công tác.";
+
+function cleanUserLines(rawText, excludeSet){
+  return String(rawText || "")
+    .split(/\n+/)
+    .map(x => x.replace(/^[-•*\s]+/, "").trim())
+    .filter(x => x && !excludeSet.has(x.toLowerCase()));
+}
+
+function formatOpsLines(rawText, compact=false){
+  const excl = new Set([DEFAULT_DURING_TEXT.toLowerCase(), NO_OPS_TEXT.toLowerCase()]);
+  const lines = cleanUserLines(rawText, excl);
+  const sep = compact ? "\n" : "\n\n";
+  const out = [];
+  if(!lines.length){
+    out.push("- " + NO_OPS_TEXT);
+  } else {
+    lines.forEach(x => {
+      const cap = /^\d{1,2}h\d{2}/.test(x) ? x : (x.charAt(0).toUpperCase() + x.slice(1));
+      out.push("- " + cap);
+    });
+  }
+  out.push("- " + DEFAULT_DURING_TEXT);
+  return out.join(sep);
+}
+
+function formatJobLines(rawText, compact=false){
+  const excl = new Set([NO_JOB_TEXT.toLowerCase()]);
+  const lines = cleanUserLines(rawText, excl);
+  const sep = compact ? "\n" : "\n\n";
+  if(!lines.length) return "- " + NO_JOB_TEXT;
+  return lines.map(x => {
+    const cap = /^\d{1,2}h\d{2}/.test(x) ? x : (x.charAt(0).toUpperCase() + x.slice(1));
+    return "- " + cap;
+  }).join(sep);
+}
+
+function formatPrevCombined(opsArr, jobsArr, compact=false){
+  const opsRaw = (Array.isArray(opsArr) ? opsArr : []).join("\n");
+  const jobsRaw = (Array.isArray(jobsArr) ? jobsArr : []).join("\n");
+  const sep = compact ? "\n" : "\n\n";
+  return `3.1. Thao tác ca trước:${sep}${formatOpsLines(opsRaw, compact)}${sep}3.2. Công tác ca trước:${sep}${formatJobLines(jobsRaw, compact)}`;
+}
+
+function formatDuringCombined(opsText, jobText, compact=false){
+  const sep = compact ? "\n" : "\n\n";
+  return `1. Thao tác:${sep}${formatOpsLines(opsText, compact)}${sep}2. Công tác:${sep}${formatJobLines(jobText, compact)}`;
+}
+
+function mergeLinesIntoTextarea(ta, items, isOps){
   if(!Array.isArray(items) || !items.length) return;
-  const dt = $("#duringText");
-  const routineKey = normLine(DEFAULT_DURING_TEXT);
-  const existing = dt.value.split(/\n+/).map(x => x.trim()).filter(x => {
-    const k = normLine(x);
-    return k && k !== routineKey;
-  });
-  const seen = new Set(existing.map(normLine));
+  const excl = isOps
+    ? new Set([DEFAULT_DURING_TEXT.toLowerCase(), NO_OPS_TEXT.toLowerCase()])
+    : new Set([NO_JOB_TEXT.toLowerCase()]);
+  const existing = cleanUserLines(ta.value, excl);
+  const seen = new Set(existing.map(x => x.toLowerCase()));
   items.forEach(it => {
-    const k = normLine(it);
-    if(k && !seen.has(k)){
-      seen.add(k);
-      existing.push("- " + it.replace(/^[-•*\s]+/, "").trim());
+    const clean = String(it || "").replace(/^[-•*\s]+/, "").trim();
+    if(clean && !excl.has(clean.toLowerCase()) && !seen.has(clean.toLowerCase())){
+      seen.add(clean.toLowerCase());
+      existing.push(clean);
     }
   });
-  dt.value = appendRoutineCheckToEnd(existing.join("\n"));
+  if(isOps){
+    ta.value = appendRoutineCheckToEnd(existing.map(x => "- " + x).join("\n"));
+  } else {
+    ta.value = existing.length ? existing.map(x => "- " + x).join("\n") : "";
+  }
+}
+
+function mergeShiftItemsIntoDuring(opsItems, jobItems){
+  if(Array.isArray(opsItems) && opsItems.length) mergeLinesIntoTextarea($("#duringOpsText"), opsItems, true);
+  if(Array.isArray(jobItems) && jobItems.length) mergeLinesIntoTextarea($("#duringJobText"), jobItems, false);
 }
 
 function cleanBulletText(text, compact=false){
@@ -1053,10 +1124,10 @@ function phaseText(p, isGroup=false){
 
 function buildMailReport(){
   const [shiftName]= $("#shift").value.split("|");
-  const prev=cleanBulletText(prevShiftText, false);
+  const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, false);
   const issuesSec4=formatDefects(currentDefects, "sec4", false);
   const issuesSecIV=formatDefects(currentDefects, "secIV", false);
-  const during=cleanBulletText(appendRoutineCheckToEnd($("#duringText").value), false);
+  const during=formatDuringCombined($("#duringOpsText").value, $("#duringJobText").value, false);
   const staff=$("#staff").value.trim();
 
   return `Kính gửi: Lãnh đạo PXVH – NMNĐ Quảng Trạch.
@@ -1073,7 +1144,7 @@ I. Nhận ca:
 
 ${phaseText(receivePhase, false)}
 
-3. Thao tác ca trước:
+3. Thao tác / Công tác ca trước:
 
 ${prev}
 
@@ -1104,7 +1175,7 @@ Trân trọng./.`;
 
 function buildGroupReport(){
   const [shiftName, shiftHour]= $("#shift").value.split("|");
-  const prev=cleanBulletText(prevShiftText, true);
+  const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, true);
   const issuesSec4=formatDefects(currentDefects, "sec4", true);
   const staff=$("#staff").value.trim();
 
@@ -1113,7 +1184,7 @@ I. Nhận ca:
 1. Nhân sự: ${staff}
 2. Tình trạng thiết bị đầu ca:
 ${phaseText(receivePhase, true)}
-3. Thao tác ca trước:
+3. Thao tác / Công tác ca trước:
 ${prev}
 4. Tình trạng bất thường tồn đọng của thiết bị:
 ${issuesSec4}`;
@@ -1216,9 +1287,15 @@ function useCachedLists(){
   }catch(e){}
   return false;
 }
+function syncJobGroupFromType(){
+  const t = String($("#jobType").value || "").toLowerCase();
+  $("#jobGroup").value = t.includes("thao tác") ? "ops" : "job";
+}
+$("#jobType").addEventListener("change", syncJobGroupFromType);
+
 function applyLists(b){
   if(b.khuVuc) fillSelect($("#jobArea"), b.khuVuc);
-  if(b.phanLoai) fillSelect($("#jobType"), b.phanLoai);
+  if(b.phanLoai){ fillSelect($("#jobType"), b.phanLoai); syncJobGroupFromType(); }
   if(b.roster && Object.keys(b.roster).length) roster = b.roster;
 }
 
@@ -1345,13 +1422,18 @@ function handleApiError(e){
 }
 
 /* ----- Đồng bộ TOÀN BỘ dữ liệu ca từ máy chủ về máy này ----- */
-function applySyncedShift(h, shiftItems){
+function applySyncedShift(h, shiftOps, shiftJobs){
   if(h && h.data){
     const d = h.data;
     if(d.receive) restorePhase(receivePhase, d.receive);
     if(d.handover) restorePhase(handoverPhase, d.handover);
-    if(typeof d.duringText === "string"){
-      $("#duringText").value = appendRoutineCheckToEnd(d.duringText);
+    if(typeof d.duringOpsText === "string"){
+      $("#duringOpsText").value = appendRoutineCheckToEnd(d.duringOpsText);
+    } else if(typeof d.duringText === "string"){
+      $("#duringOpsText").value = appendRoutineCheckToEnd(d.duringText);
+    }
+    if(typeof d.duringJobText === "string"){
+      $("#duringJobText").value = d.duringJobText;
     }
     if(h.isFinal){
       finalizedTime = h.finalizedAt || String(h.gioLuu || "").slice(0, 5);
@@ -1361,10 +1443,7 @@ function applySyncedShift(h, shiftItems){
     if(h.updatedAtMs) localUpdatedAtMs = h.updatedAtMs;
     updateHandoverBadge();
   }
-  // Đảm bảo các dòng công tác đã ghi lên sổ Công Tác trong ca đều có trong ô Nội dung trong ca
-  if(Array.isArray(shiftItems) && shiftItems.length){
-    mergeShiftItemsIntoDuring(shiftItems);
-  }
+  mergeShiftItemsIntoDuring(shiftOps, shiftJobs);
   draftSavedRev = draftRev;
   saveDraft();
 }
@@ -1424,8 +1503,8 @@ async function doClaim(){
     }
     b.writer = b.person.ten;
     // Tự động kéo toàn bộ dữ liệu của người trước (Nhận ca, Trong ca, Giao ca) về máy này
-    if(r.curHandover || (r.curShiftItems && r.curShiftItems.length)){
-      applySyncedShift(r.curHandover, r.curShiftItems);
+    if(r.curHandover || (r.curShiftOps && r.curShiftOps.length) || (r.curShiftJobs && r.curShiftJobs.length)){
+      applySyncedShift(r.curHandover, r.curShiftOps, r.curShiftJobs);
     }
     updateWriterUI(b);
     st.textContent = "Bạn đang giữ quyền ghi và đã đồng bộ dữ liệu ca hiện tại.";
@@ -1509,7 +1588,8 @@ $("#btnLoadHandover").addEventListener("click", reloadHandover);
 async function saveHandoverToServer(isFinal, opts = {}){
   const data = {
     receive: serializePhase(receivePhase),
-    duringText: $("#duringText").value,
+    duringOpsText: $("#duringOpsText").value,
+    duringJobText: $("#duringJobText").value,
     handover: serializePhase(handoverPhase),
     handoverPeople: $("#handoverPeople").value
   };
@@ -1564,19 +1644,20 @@ function applyPrevShiftData(prev){
     hint.textContent = "Không lấy được dữ liệu ca trước.";
     return;
   }
-  const list = Array.isArray(prev.items) ? prev.items : [];
-  prevShiftText = appendRoutineCheckToEnd(list.map(x => "- " + x).join("\n"));
-  box.textContent = prevShiftText;
-  hint.textContent = list.length
-    ? `Đã lấy ${list.length} thao tác từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)} (tự cập nhật khi mở tab).`
-    : `Sổ không có thao tác nào của ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
+  prevShiftOps = Array.isArray(prev.thaoTac) ? prev.thaoTac : [];
+  prevShiftJobs = Array.isArray(prev.congTac) ? prev.congTac : [];
+  const total = prevShiftOps.length + prevShiftJobs.length;
+  box.textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, false);
+  hint.textContent = total
+    ? `Đã lấy ${prevShiftOps.length} thao tác và ${prevShiftJobs.length} công tác từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)} (tự cập nhật khi mở tab).`
+    : `Sổ không có thao tác/công tác nào của ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
   saveDraft();
 }
 
 async function loadPrevShiftFromServer(){
   const hint = $("#prevShiftHint");
   if(!session.pin) return;
-  hint.textContent = "Đang tải thao tác ca trước…";
+  hint.textContent = "Đang tải thao tác ca trước từ Google Sheets…";
   try{
     const prev = await api("apiPrevShift", {
       ngayCa: $("#workDate").value,
@@ -1623,19 +1704,8 @@ $("#btnJobSave").addEventListener("click", async () => {
     const r = await api("apiAppend", payload);
     const timePrefix = r.gio || formatHHMMtoH($("#jobTime").value) || formatHHMMtoH(nowHHMM());
     const entryLine = timePrefix ? `${timePrefix} ${text}` : text;
-    const dt = $("#duringText");
-    const routineStripped = DEFAULT_DURING_TEXT.replace(/^[-•*\s]+/, "").trim().toLowerCase();
-    const existingLines = dt.value
-      .split(/\n+/)
-      .map(x => x.trim())
-      .filter(x => {
-        const s = x.replace(/^[-•*\s]+/, "").trim();
-        return s.length > 0 && s.toLowerCase() !== routineStripped;
-      })
-      .map(x => "- " + x.replace(/^[-•*\s]+/, "").trim());
-    existingLines.push("- " + entryLine);
-    existingLines.push("- " + DEFAULT_DURING_TEXT);
-    dt.value = existingLines.join("\n");
+    const isOps = $("#jobGroup").value === "ops";
+    mergeLinesIntoTextarea(isOps ? $("#duringOpsText") : $("#duringJobText"), [entryLine], isOps);
     $("#jobText").value = "";
     jobTimeTouched = false;
     pendingSig = "";
@@ -1756,9 +1826,11 @@ function resetForm(){
   });
   $$('[data-f="oil"]').forEach(el => el.value = "190");
 
-  prevShiftText = "";
-  $("#previousAbnormal").textContent = "";
-  $("#duringText").value = "- " + DEFAULT_DURING_TEXT;
+  prevShiftOps = [];
+  prevShiftJobs = [];
+  $("#previousAbnormal").textContent = formatPrevCombined([], [], false);
+  $("#duringOpsText").value = "- " + DEFAULT_DURING_TEXT;
+  $("#duringJobText").value = "";
   $("#jobText").value = "";
   $("#jobStatus").textContent = "";
   $("#status").textContent = "";
@@ -1798,7 +1870,7 @@ function startCurrentShift(b){
 
   // Nếu ca hiện tại đã có dữ liệu đồng bộ trên sổ (từ người cùng kíp hoặc máy khác) thì tải về luôn
   if(b.curHandover && b.curHandover.data){
-    applySyncedShift(b.curHandover, b.curShiftItems);
+    applySyncedShift(b.curHandover, b.curShiftOps, b.curShiftJobs);
     $("#handoverHint").textContent = `Đã đồng bộ dữ liệu ca hiện tại (lưu bởi ${b.curHandover.nguoiLuu} lúc ${b.curHandover.gioLuu}).`;
   } else {
     if(b.prevHandover){
@@ -1806,9 +1878,7 @@ function startCurrentShift(b){
     } else {
       $("#handoverHint").textContent = `${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ. Bạn nhập đầu ca bằng tay hoặc bấm tải lại sau.`;
     }
-    if(Array.isArray(b.curShiftItems) && b.curShiftItems.length){
-      mergeShiftItemsIntoDuring(b.curShiftItems);
-    }
+    mergeShiftItemsIntoDuring(b.curShiftOps, b.curShiftJobs);
   }
 
   draftLoaded = true;
@@ -1856,15 +1926,13 @@ function applyBoot(b, init){
       const otherWriting = b.writer && b.writer !== b.person.ten;
       const serverNewer = b.curHandover && b.curHandover.updatedAtMs && (b.curHandover.updatedAtMs > localUpdatedAtMs);
       if(b.curHandover && (otherWriting || serverNewer)){
-        applySyncedShift(b.curHandover, b.curShiftItems);
+        applySyncedShift(b.curHandover, b.curShiftOps, b.curShiftJobs);
       } else {
         if(b.curHandover && b.curHandover.isFinal){
           finalizedTime = b.curHandover.finalizedAt || String(b.curHandover.gioLuu || "").slice(0, 5);
           updateHandoverBadge();
         }
-        if(Array.isArray(b.curShiftItems) && b.curShiftItems.length){
-          mergeShiftItemsIntoDuring(b.curShiftItems);
-        }
+        mergeShiftItemsIntoDuring(b.curShiftOps, b.curShiftJobs);
       }
 
       if(b.prevHandover){
@@ -1973,8 +2041,9 @@ function saveDraft(){
   try{
     const data={
       workDate:$("#workDate").value, kip:$("#kip").value, shift:$("#shift").value,
-      staff:$("#staff").value, prevShiftText, currentDefects,
-      duringText:$("#duringText").value,
+      staff:$("#staff").value, prevShiftOps, prevShiftJobs, currentDefects,
+      duringOpsText:$("#duringOpsText").value,
+      duringJobText:$("#duringJobText").value,
       jobText:$("#jobText").value,
       handoverPeople:$("#handoverPeople").value,
       receivePeople:$("#receivePeople").value,
@@ -1993,15 +2062,16 @@ function loadDraft(){
     if(d.kip) $("#kip").value=d.kip;
     if(d.shift) $("#shift").value=d.shift;
     if(d.staff) $("#staff").value=d.staff;
-    if(d.prevShiftText !== undefined){
-      prevShiftText = d.prevShiftText;
-      $("#previousAbnormal").textContent = prevShiftText;
-    }
+    if(Array.isArray(d.prevShiftOps)) prevShiftOps = d.prevShiftOps;
+    if(Array.isArray(d.prevShiftJobs)) prevShiftJobs = d.prevShiftJobs;
+    $("#previousAbnormal").textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, false);
     if(Array.isArray(d.currentDefects)){
       currentDefects = d.currentDefects;
       $("#issues").textContent = formatDefects(currentDefects, "sec4", false);
     }
-    if(d.duringText !== undefined) $("#duringText").value = d.duringText;
+    if(d.duringOpsText !== undefined) $("#duringOpsText").value = d.duringOpsText;
+    else if(d.duringText !== undefined) $("#duringOpsText").value = d.duringText;
+    if(d.duringJobText !== undefined) $("#duringJobText").value = d.duringJobText;
     if(d.jobText !== undefined) $("#jobText").value = d.jobText;
     if(d.handoverPeople) $("#handoverPeople").value=d.handoverPeople;
     if(d.receivePeople) $("#receivePeople").value=d.receivePeople;
@@ -2038,7 +2108,7 @@ if(!draftLoaded){
   syncRoster(false);
 }
 
-$("#duringText").value = appendRoutineCheckToEnd($("#duringText").value);
+$("#duringOpsText").value = appendRoutineCheckToEnd($("#duringOpsText").value);
 if(!$("#issues").textContent.trim()){
   $("#issues").textContent = formatDefects(currentDefects, "sec4", false);
 }
