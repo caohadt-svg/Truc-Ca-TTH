@@ -270,7 +270,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 <main class="app" id="app">
   <div class="userbar">
     <span id="whoami">Chưa đăng nhập</span>
-    <button class="btn sm" type="button" id="btnSwitchUser">Đổi người</button>
+    <button class="btn sm hidden" type="button" id="btnSwitchUser">Đăng xuất</button>
   </div>
 
   <div id="draftNotice" class="card notice hidden" style="margin-top:8px">
@@ -360,7 +360,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   <!-- TAB 4: TRONG CA -->
   <section data-page="during" class="hidden">
     <div class="card">
-      <h2 class="card-title">II. Trong ca</h2>
+      <h2 class="card-title">II. Trong ca – ghi công tác vào sổ</h2>
       <p class="hint" id="serverShift">Đang lấy ca hiện tại từ máy chủ…</p>
       <div class="writer-box">
         <span id="writerText">Chưa kết nối máy chủ.</span>
@@ -382,7 +382,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     </div>
 
     <div class="card">
-      <h2 class="card-title">Nội dung trong ca</h2>
+      <h2 class="card-title">Nội dung trong ca (đưa vào báo cáo)</h2>
       <textarea id="duringText" class="xl" data-bullet></textarea>
     </div>
   </section>
@@ -470,6 +470,8 @@ let finalizedTime = "";
 let expiresAt = 0;
 let networkOffline = false;
 let lastVisibilityCheckMs = 0;
+let clockSkewMs = 0;
+let lastFullPullMs = 0;
 
 const session = { pin: localStorage.getItem(PIN_KEY) || "", boot: null, fullBoot: null };
 
@@ -679,7 +681,7 @@ function updatePanelVisibility(p){
 
 function markDirty(){
   draftRev++;
-  localUpdatedAtMs = Date.now();
+  localUpdatedAtMs = Date.now() + clockSkewMs;
   if(syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => { syncDraftToServer(false, false); }, SYNC_DEBOUNCE_MS);
 }
@@ -889,7 +891,7 @@ function vnDate(s){
 function defectBucketIndex(he){
   const s = String(he || "").normalize("NFC").trim().toLowerCase();
   if(/clo|trung\s*h[oò]a|naoh/.test(s)) return 1;
-  if(/nước\s*hồi|bãi\s*xỉ|hcl|axit/.test(s)) return 2;
+  if(/hồi|bãi\s*xỉ|hcl|axit/.test(s)) return 2;
   return 0;
 }
 
@@ -1180,7 +1182,7 @@ function api(action, payload, opts = {}){
         keepalive: !!opts.keepalive
       })
       .then(r => r.json())
-      .then(j => j.ok ? resolve(j.data) : reject(new Error(j.error || "Lỗi máy chủ")))
+      .then(j => { if(j.ok && networkOffline){ networkOffline = false; applyEditLock(); } return j.ok ? resolve(j.data) : reject(new Error(j.error || "Lỗi máy chủ")); })
       .catch(reject);
     } else {
       reject(new Error("Chưa cấu hình WEBAPP_URL"));
@@ -1268,6 +1270,7 @@ function setBoot(b, full){
   session.boot = b;
   if(full) session.fullBoot = b;
   if(b) networkOffline = false;
+  if(b && b.serverNowMs) clockSkewMs = b.serverNowMs - Date.now();
   expiresAt = (b && b.eligible && b.windowEnd && b.serverNowMs)
     ? Date.now() + (b.windowEnd - b.serverNowMs) : 0;
 }
@@ -1384,6 +1387,11 @@ async function fullRefresh(){
 async function refreshState(){
   if(!session.pin) return;
   if(!session.fullBoot) return fullRefresh();
+  const b0 = session.boot;
+  if(b0 && b0.writer && b0.writer !== b0.person.ten && Date.now() - lastFullPullMs > 30000){
+    lastFullPullMs = Date.now();
+    return fullRefresh();
+  }
   const box = $("#serverShift");
   try{
     const b = await api("apiBoot", { light: true });
@@ -1392,6 +1400,7 @@ async function refreshState(){
     if(draftIsCurrentShift(session.boot)) syncStaffFromServer(session.boot);
     box.textContent = `Máy chủ: ${b.now} · ${b.ctx.caLabel} · Kíp ${b.ctx.kip} đang trực`;
     box.classList.remove("err");
+    $("#btnSwitchUser").classList.toggle("hidden", !(session.boot.person && session.boot.person.isAdmin));
     updateWriterUI(session.boot);
   }catch(e){
     if(handleApiError(e)) return;
@@ -1541,6 +1550,10 @@ async function syncDraftToServer(forceImmediate = false, keepalive = false){
     }
   }
   savingHandover = false;
+  if(draftRev !== draftSavedRev && session.boot && editState().ok){
+    if(syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { syncDraftToServer(false, false); }, SYNC_DEBOUNCE_MS);
+  }
 }
 
 /* ----- Thao tác ca trước (từ sổ công tác, chỉ xem) ----- */
@@ -1555,7 +1568,7 @@ function applyPrevShiftData(prev){
   prevShiftText = appendRoutineCheckToEnd(list.map(x => "- " + x).join("\n"));
   box.textContent = prevShiftText;
   hint.textContent = list.length
-    ? `Đã lấy ${list.length} thao tác từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`
+    ? `Đã lấy ${list.length} thao tác từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)} (tự cập nhật khi mở tab).`
     : `Sổ không có thao tác nào của ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
   saveDraft();
 }
@@ -1687,12 +1700,13 @@ function logout(msg){
   setBoot(null);
   localStorage.removeItem(PIN_KEY);
   $("#whoami").textContent = "Chưa đăng nhập";
+  $("#btnSwitchUser").classList.add("hidden");
   updateWriterUI(null);
   showLogin(msg);
 }
 
 $("#btnSwitchUser").addEventListener("click", () => {
-  if(!confirm("Đổi người đăng nhập? Bản nháp trong máy vẫn được giữ.")) return;
+  if(!confirm("Đăng xuất khỏi máy này? Bản nháp trong máy vẫn được giữ.")) return;
   syncDraftToServer(true, true);
   logout("");
 });
@@ -1818,6 +1832,7 @@ function syncStaffFromServer(b){
 function applyBoot(b, init){
   setBoot(b, true);
   $("#whoami").textContent = `${b.person.ten} · Kíp ${b.person.kip}`;
+  $("#btnSwitchUser").classList.toggle("hidden", !(b.person && b.person.isAdmin));
   applyLists(b);
   cacheLists(b);
   updateWriterUI(b);
@@ -1862,6 +1877,7 @@ function applyBoot(b, init){
       loadPrevShiftFromServer();
     }
   }
+  if(draftRev !== draftSavedRev && editState().ok) syncDraftToServer(true, false);
   applyEditLock();
 }
 
