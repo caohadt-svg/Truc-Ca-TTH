@@ -1576,7 +1576,7 @@ function applyPrevShiftData(prev){
 async function loadPrevShiftFromServer(){
   const hint = $("#prevShiftHint");
   if(!session.pin) return;
-  hint.textContent = "Đang tải thao tác ca trước từ Google Sheets…";
+  hint.textContent = "Đang tải thao tác ca trước…";
   try{
     const prev = await api("apiPrevShift", {
       ngayCa: $("#workDate").value,
