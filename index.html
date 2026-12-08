@@ -382,7 +382,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     </div>
 
     <div class="card">
-      <h2 class="card-title">Nội dung trong ca (đưa vào báo cáo)</h2>
+      <h2 class="card-title">Nội dung trong ca</h2>
       <textarea id="duringText" class="xl" data-bullet></textarea>
     </div>
   </section>
@@ -1555,7 +1555,7 @@ function applyPrevShiftData(prev){
   prevShiftText = appendRoutineCheckToEnd(list.map(x => "- " + x).join("\n"));
   box.textContent = prevShiftText;
   hint.textContent = list.length
-    ? `Đã lấy ${list.length} thao tác từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)} (tự cập nhật khi mở tab).`
+    ? `Đã lấy ${list.length} thao tác từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`
     : `Sổ không có thao tác nào của ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
   saveDraft();
 }
