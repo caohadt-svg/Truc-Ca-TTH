@@ -106,6 +106,9 @@ button{cursor:pointer}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.time24{display:flex;align-items:center;gap:6px}
+.time24 select{flex:1;text-align:center;text-align-last:center}
+.time24-sep{font-weight:800;color:#475569;font-size:16px}
 .cwp-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .amp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
 .amp-item label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;text-align:center}
@@ -369,7 +372,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
       <div class="grid2">
         <div><label class="field">Khu vực / Hệ thống</label><select id="jobArea"></select></div>
         <div><label class="field">Phân loại công tác</label><select id="jobType"></select></div>
-        <div><label class="field">Thời điểm (giờ:phút)</label><input id="jobTime" type="time"></div>
+        <div><label class="field">Thời điểm (24h · giờ:phút)</label><div class="time24"><select id="jobHour" aria-label="Giờ"></select><span class="time24-sep">:</span><select id="jobMin" aria-label="Phút"></select></div></div>
         <div><label class="field">Nhóm báo cáo</label>
           <select id="jobGroup">
             <option value="ops" selected>Thao tác</option>
@@ -1727,7 +1730,26 @@ async function loadPrevShiftFromServer(){
   }
 }
 
-$("#jobTime").addEventListener("input", () => { jobTimeTouched = true; });
+for(let h = 0; h < 24; h++){
+  const v = String(h).padStart(2, "0");
+  $("#jobHour").add(new Option(v + " giờ", v));
+}
+for(let m = 0; m < 60; m++){
+  const v = String(m).padStart(2, "0");
+  $("#jobMin").add(new Option(v + " phút", v));
+}
+function getJobTimeValue(){
+  return `${$("#jobHour").value}:${$("#jobMin").value}`;
+}
+function setJobTimeValue(hhmm){
+  const m = String(hhmm || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+  if(!m) return;
+  $("#jobHour").value = m[1].padStart(2, "0");
+  $("#jobMin").value = m[2].padStart(2, "0");
+}
+setJobTimeValue(nowHHMM());
+$("#jobHour").addEventListener("change", () => { jobTimeTouched = true; });
+$("#jobMin").addEventListener("change", () => { jobTimeTouched = true; });
 
 $("#btnJobSave").addEventListener("click", async () => {
   const st = $("#jobStatus");
@@ -1746,7 +1768,7 @@ $("#btnJobSave").addEventListener("click", async () => {
   const payload = {
     area: $("#jobArea").value,
     type: $("#jobType").value,
-    time: jobTimeTouched ? $("#jobTime").value : "",
+    time: jobTimeTouched ? getJobTimeValue() : "",
     group: groupVal,
     text
   };
@@ -1762,7 +1784,7 @@ $("#btnJobSave").addEventListener("click", async () => {
   st.textContent = "Đang ghi vào sổ…";
   try{
     const r = await api("apiAppend", payload);
-    const timePrefix = r.gio || formatHHMMtoH($("#jobTime").value) || formatHHMMtoH(nowHHMM());
+    const timePrefix = r.gio || formatHHMMtoH(getJobTimeValue()) || formatHHMMtoH(nowHHMM());
     const entryLines = lines.map(line => timePrefix ? `${timePrefix} ${line}` : line);
     if(groupVal === "defect"){
       mergeInShiftDefects(entryLines);
@@ -1776,7 +1798,7 @@ $("#btnJobSave").addEventListener("click", async () => {
     jobTimeTouched = false;
     pendingSig = "";
     pendingReqId = "";
-    $("#jobTime").value = nowHHMM();
+    setJobTimeValue(nowHHMM());
     if(session.boot){ session.boot.writer = session.boot.person.ten; }
     const cnt = r.count || lines.length;
     const rowRange = cnt > 1 ? `dòng ${r.row}–${r.row + cnt - 1} (${cnt} mục)` : `dòng ${r.row}`;
@@ -2059,7 +2081,7 @@ function switchTab(targetTab){
   }
   if(targetTab === "prev") loadPrevShiftFromServer();
   if(targetTab === "during"){
-    if(!jobTimeTouched) $("#jobTime").value = nowHHMM();
+    if(!jobTimeTouched) setJobTimeValue(nowHHMM());
     refreshState();
   }
   window.scrollTo({ top: 0, behavior: "instant" });
