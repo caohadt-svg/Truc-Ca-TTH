@@ -107,32 +107,38 @@ button{cursor:pointer}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .time-wrap{position:relative;display:flex;align-items:center}
-.time-wrap input{padding-right:42px}
+.time-wrap input{padding-right:40px;cursor:pointer;background:#fff;font-weight:400}
+.time-wrap input:disabled{cursor:not-allowed;background:#f1f5f9}
 .time-clock-btn{
   position:absolute;right:4px;top:50%;transform:translateY(-50%);
-  width:36px;height:36px;border:none;background:transparent;border-radius:8px;
-  display:flex;align-items:center;justify-content:center;color:#475569;padding:0;
+  width:34px;height:34px;border:none;background:transparent;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;color:#64748b;padding:0;
 }
-.time-clock-btn:hover:not(:disabled){background:#fff7ed;color:var(--orange-brand)}
+.time-clock-btn:hover:not(:disabled){background:#f1f5f9;color:#1e293b}
 .time-clock-btn:disabled{opacity:.45;cursor:not-allowed}
 .time-popover{
   position:absolute;left:0;top:calc(100% + 4px);z-index:120;
-  background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;
-  box-shadow:0 10px 25px rgba(15,23,42,0.18);
-  display:grid;grid-template-columns:1fr 1fr;width:168px;overflow:hidden;
+  background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;
+  box-shadow:0 8px 20px rgba(15,23,42,0.14);
+  display:grid;grid-template-columns:1fr 1fr;width:136px;overflow:hidden;
 }
-.time-col{max-height:220px;overflow-y:auto;padding:4px;-webkit-overflow-scrolling:touch}
+.time-col{
+  max-height:216px;overflow-y:auto;padding:4px;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;
+}
+.time-col::-webkit-scrollbar{width:5px}
+.time-col::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
 .time-col:first-child{border-right:1px solid #e2e8f0}
 .time-col-head{
-  position:sticky;top:0;background:#fff7ed;color:#9a3412;font-size:11.5px;
-  font-weight:800;text-align:center;padding:4px 0;border-radius:6px;margin-bottom:3px;
+  position:sticky;top:0;background:#ffffff;color:#64748b;font-size:12px;
+  font-weight:500;text-align:center;padding:4px 0 5px;border-bottom:1px solid #f1f5f9;margin-bottom:2px;
 }
 .time-opt{
-  width:100%;border:none;background:transparent;border-radius:7px;
-  padding:7px 0;font-size:15px;font-weight:700;color:#334155;text-align:center;display:block;
+  width:100%;border:none;background:transparent;border-radius:6px;
+  padding:6px 0;font-size:14px;font-weight:400;color:#1e293b;text-align:center;display:block;
 }
 .time-opt:hover{background:#f1f5f9}
-.time-opt.active{background:var(--orange-brand);color:#ffffff}
+.time-opt.active{background:#e0f2fe;color:#0369a1;font-weight:500}
 .cwp-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .amp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
 .amp-item label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;text-align:center}
@@ -396,7 +402,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
       <div class="grid2">
         <div><label class="field">Khu vực / Hệ thống</label><select id="jobArea"></select></div>
         <div><label class="field">Phân loại công tác</label><select id="jobType"></select></div>
-        <div><label class="field">Thời điểm (giờ:phút · 24h)</label><div class="time-wrap"><input id="jobTime" type="text" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"><button type="button" class="time-clock-btn" id="btnTimePicker" aria-label="Chọn giờ 24h" title="Chọn giờ 24h"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></button><div id="timePopover" class="time-popover hidden"><div class="time-col" id="timeHourCol"><div class="time-col-head">Giờ</div></div><div class="time-col" id="timeMinCol"><div class="time-col-head">Phút</div></div></div></div></div>
+        <div><label class="field">Thời điểm (giờ:phút · 24h)</label><div class="time-wrap"><input id="jobTime" type="text" readonly placeholder="HH:mm" autocomplete="off"><button type="button" class="time-clock-btn" id="btnTimePicker" aria-label="Chọn giờ 24h" title="Chọn giờ 24h"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></button><div id="timePopover" class="time-popover hidden"><div class="time-col" id="timeHourCol"><div class="time-col-head">Giờ</div></div><div class="time-col" id="timeMinCol"><div class="time-col-head">Phút</div></div></div></div></div>
         <div><label class="field">Nhóm báo cáo</label>
           <select id="jobGroup">
             <option value="ops" selected>Thao tác</option>
@@ -1461,7 +1467,7 @@ function applyEditLock(){
       el.disabled = true;
       return;
     }
-    if(el.readOnly) return;
+    if(el.readOnly && el.id !== "jobTime") return;
     el.disabled = !st.ok;
   });
   ["btnLoadHandover", "btnHandover", "btnTimePicker"].forEach(id => { $("#" + id).disabled = !st.ok; });
@@ -1852,12 +1858,15 @@ for(let m = 0; m < 60; m++){
   timeMinCol.appendChild(b);
 }
 
-$("#btnTimePicker").addEventListener("click", (e) => {
+function toggleTimePopover(e){
   e.stopPropagation();
+  if($("#jobTime").disabled) return;
   const willOpen = timePopover.classList.contains("hidden");
   timePopover.classList.toggle("hidden", !willOpen);
   if(willOpen) renderTimePopoverActive(true);
-});
+}
+$("#btnTimePicker").addEventListener("click", toggleTimePopover);
+$("#jobTime").addEventListener("click", toggleTimePopover);
 
 document.addEventListener("click", (e) => {
   if(!timePopover.classList.contains("hidden") && !e.target.closest(".time-wrap")){
