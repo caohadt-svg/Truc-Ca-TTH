@@ -1731,10 +1731,14 @@ $("#jobTime").addEventListener("input", () => { jobTimeTouched = true; });
 
 $("#btnJobSave").addEventListener("click", async () => {
   const st = $("#jobStatus");
-  const text = $("#jobText").value.replace(/\s*\n\s*/g, " ").trim();
+  const lines = $("#jobText").value
+    .split(/\r?\n+/)
+    .map(x => x.replace(/^[-•*\s]+/, "").trim())
+    .filter(Boolean);
+  const text = lines.join("\n");
   const groupVal = $("#jobGroup").value || "ops";
   st.classList.remove("err");
-  if(!text){
+  if(!lines.length){
     st.textContent = "Chưa nhập nội dung.";
     st.classList.add("err");
     return;
@@ -1759,13 +1763,13 @@ $("#btnJobSave").addEventListener("click", async () => {
   try{
     const r = await api("apiAppend", payload);
     const timePrefix = r.gio || formatHHMMtoH($("#jobTime").value) || formatHHMMtoH(nowHHMM());
-    const entryLine = timePrefix ? `${timePrefix} ${text}` : text;
+    const entryLines = lines.map(line => timePrefix ? `${timePrefix} ${line}` : line);
     if(groupVal === "defect"){
-      mergeInShiftDefects([entryLine]);
+      mergeInShiftDefects(entryLines);
     } else if(groupVal === "job"){
-      mergeLinesIntoTextarea($("#duringJobText"), [entryLine], false);
+      mergeLinesIntoTextarea($("#duringJobText"), entryLines, false);
     } else {
-      mergeLinesIntoTextarea($("#duringOpsText"), [entryLine], true);
+      mergeLinesIntoTextarea($("#duringOpsText"), entryLines, true);
     }
     $("#jobText").value = "";
     $("#jobGroup").value = "ops";
@@ -1774,12 +1778,14 @@ $("#btnJobSave").addEventListener("click", async () => {
     pendingReqId = "";
     $("#jobTime").value = nowHHMM();
     if(session.boot){ session.boot.writer = session.boot.person.ten; }
+    const cnt = r.count || lines.length;
+    const rowRange = cnt > 1 ? `dòng ${r.row}–${r.row + cnt - 1} (${cnt} mục)` : `dòng ${r.row}`;
     if(r.duplicate){
-      st.textContent = `Dòng này đã được ghi trước đó (dòng ${r.row}), không ghi trùng.`;
+      st.textContent = `Nội dung này đã được ghi trước đó (${rowRange}), không ghi trùng.`;
     } else if(groupVal === "defect"){
-      st.textContent = `Đã ghi khiếm khuyết vào tab Khiếm khuyết (dòng ${r.row}) và đồng bộ vào báo cáo: ${r.ngay} · ${r.caLabel} · ${r.gio}`;
+      st.textContent = `Đã ghi khiếm khuyết vào tab Khiếm khuyết (${rowRange}) và đồng bộ vào báo cáo: ${r.ngay} · ${r.caLabel} · ${r.gio}`;
     } else {
-      st.textContent = `Đã ghi dòng ${r.row}: ${r.ngay} · ${r.caLabel} · Kíp ${r.kip} · ${r.gio}`;
+      st.textContent = `Đã ghi ${rowRange}: ${r.ngay} · ${r.caLabel} · Kíp ${r.kip} · ${r.gio}`;
     }
     markDirty();
     saveDraft();
