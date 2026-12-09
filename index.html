@@ -473,6 +473,7 @@ const SHIFT_ORDER = ["Sáng|07h00-15h00","Chiều|15h00-23h00","Khuya|23h00-07h0
 let currentDefects = [];
 let prevShiftOps = [];
 let prevShiftJobs = [];
+let prevShiftDefects = [];
 let draftLoaded = false;
 let jobTimeTouched = false;
 let pendingSig = "";
@@ -932,16 +933,17 @@ function formatInShiftDefectLines(rawText, compact=false){
   }).join(sep);
 }
 
-function formatPrevCombined(opsArr, jobsArr, compact=false){
+function formatPrevCombined(opsArr, jobsArr, defsArr, compact=false){
   const opsRaw = (Array.isArray(opsArr) ? opsArr : []).join("\n");
   const jobsRaw = (Array.isArray(jobsArr) ? jobsArr : []).join("\n");
+  const defsRaw = (Array.isArray(defsArr) ? defsArr : []).join("\n");
   const sep = compact ? "\n" : "\n\n";
-  return `3.1. Thao tác ca trước:${sep}${formatOpsLines(opsRaw, compact)}${sep}3.2. Công tác ca trước:${sep}${formatJobLines(jobsRaw, compact)}`;
+  return `3.1. Thao tác ca trước:${sep}${formatOpsLines(opsRaw, compact)}${sep}3.2. Công tác ca trước:${sep}${formatJobLines(jobsRaw, compact)}${sep}3.3. Khiếm khuyết ca trước:${sep}${formatInShiftDefectLines(defsRaw, compact)}`;
 }
 
-function formatDuringCombined(opsText, jobText, compact=false){
+function formatDuringCombined(opsText, jobText, defectText, compact=false){
   const sep = compact ? "\n" : "\n\n";
-  return `1. Thao tác:${sep}${formatOpsLines(opsText, compact)}${sep}2. Công tác:${sep}${formatJobLines(jobText, compact)}`;
+  return `1. Thao tác:${sep}${formatOpsLines(opsText, compact)}${sep}2. Công tác:${sep}${formatJobLines(jobText, compact)}${sep}3. Khiếm khuyết trong ca:${sep}${formatInShiftDefectLines(defectText, compact)}`;
 }
 
 function mergeLinesIntoTextarea(ta, items, isOps){
@@ -1157,11 +1159,10 @@ function phaseText(p, isGroup=false){
 
 function buildMailReport(){
   const [shiftName]= $("#shift").value.split("|");
-  const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, false);
+  const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
   const issuesSec4=formatDefects(currentDefects, "sec4", false);
   const issuesSecIV=formatDefects(currentDefects, "secIV", false);
-  const inShiftDef=formatInShiftDefectLines($("#duringDefectText").value, false);
-  const during=formatDuringCombined($("#duringOpsText").value, $("#duringJobText").value, false);
+  const during=formatDuringCombined($("#duringOpsText").value, $("#duringJobText").value, $("#duringDefectText").value, false);
   const staff=$("#staff").value.trim();
 
   return `Kính gửi: Lãnh đạo PXVH – NMNĐ Quảng Trạch.
@@ -1198,10 +1199,6 @@ IV. Bất thường, khiếm khuyết, lưu ý:
 
 ${issuesSecIV}
 
-4- Khiếm khuyết trong ca:
-
-${inShiftDef}
-
 Giao ca: ${$("#handoverPeople").value.trim()}
 
 Nhận ca: ${$("#receivePeople").value.trim()}
@@ -1213,9 +1210,8 @@ Trân trọng./.`;
 
 function buildGroupReport(){
   const [shiftName, shiftHour]= $("#shift").value.split("|");
-  const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, true);
+  const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, true);
   const issuesSec4=formatDefects(currentDefects, "sec4", true);
-  const inShiftDef=formatInShiftDefectLines($("#duringDefectText").value, true);
   const staff=$("#staff").value.trim();
 
   return `Báo cáo TC, TKLM, MT: Tình hình thiết bị vận hành HV Trạm tuần hoàn, clo - Trạm nước lắng , hồi (Kíp ${$("#kip").value}) đầu ca ${shiftName} ngày ${vnDate($("#workDate").value)} (từ ${shiftHour}) như sau:
@@ -1226,9 +1222,7 @@ ${phaseText(receivePhase, true)}
 3. Thao tác / Công tác ca trước:
 ${prev}
 4. Tình trạng bất thường tồn đọng của thiết bị:
-${issuesSec4}
-5. Khiếm khuyết trong ca:
-${inShiftDef}`;
+${issuesSec4}`;
 }
 
 function buildDuringReport(){
@@ -1706,11 +1700,12 @@ function applyPrevShiftData(prev){
   }
   prevShiftOps = Array.isArray(prev.thaoTac) ? prev.thaoTac : [];
   prevShiftJobs = Array.isArray(prev.congTac) ? prev.congTac : [];
-  const total = prevShiftOps.length + prevShiftJobs.length;
-  box.textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, false);
+  if(Array.isArray(prev.khiemKhuyet)) prevShiftDefects = prev.khiemKhuyet;
+  const total = prevShiftOps.length + prevShiftJobs.length + prevShiftDefects.length;
+  box.textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
   hint.textContent = total
-    ? `Đã lấy ${prevShiftOps.length} thao tác và ${prevShiftJobs.length} công tác từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)} (tự cập nhật khi mở tab).`
-    : `Sổ không có thao tác/công tác nào của ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
+    ? `Đã lấy ${prevShiftOps.length} thao tác, ${prevShiftJobs.length} công tác và ${prevShiftDefects.length} khiếm khuyết từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)} (tự cập nhật khi mở tab).`
+    : `Sổ không có thao tác/công tác/khiếm khuyết nào của ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
   saveDraft();
 }
 
@@ -1897,7 +1892,8 @@ function resetForm(){
   
   prevShiftOps = [];
   prevShiftJobs = [];
-  $("#previousAbnormal").textContent = formatPrevCombined([], [], false);
+  prevShiftDefects = [];
+  $("#previousAbnormal").textContent = formatPrevCombined([], [], [], false);
   $("#duringOpsText").value = "- " + DEFAULT_DURING_TEXT;
   $("#duringJobText").value = "";
   $("#duringDefectText").value = "";
@@ -1938,6 +1934,10 @@ function startCurrentShift(b){
   $("#handoverPeople").value = $("#staff").value;
   applyNextStaff(b);
   applyDefects(b.defects);
+  if(Array.isArray(b.prevShiftDefects)){
+    prevShiftDefects = b.prevShiftDefects;
+    $("#previousAbnormal").textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
+  }
 
   if(b.curHandover && b.curHandover.data){
     applySyncedShift(b.curHandover, b.curShiftOps, b.curShiftJobs);
@@ -1989,6 +1989,10 @@ function applyBoot(b, init){
       showDraftNotice(b);
     } else {
       applyDefects(b.defects);
+      if(Array.isArray(b.prevShiftDefects)){
+        prevShiftDefects = b.prevShiftDefects;
+        $("#previousAbnormal").textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
+      }
       $("#draftNotice").classList.add("hidden");
       syncStaffFromServer(b);
 
@@ -2109,7 +2113,7 @@ function saveDraft(){
   try{
     const data={
       workDate:$("#workDate").value, kip:$("#kip").value, shift:$("#shift").value,
-      staff:$("#staff").value, prevShiftOps, prevShiftJobs, currentDefects,
+      staff:$("#staff").value, prevShiftOps, prevShiftJobs, prevShiftDefects, currentDefects,
       duringOpsText:$("#duringOpsText").value,
       duringJobText:$("#duringJobText").value,
       duringDefectText:$("#duringDefectText").value,
@@ -2133,7 +2137,8 @@ function loadDraft(){
     if(d.staff) $("#staff").value=d.staff;
     if(Array.isArray(d.prevShiftOps)) prevShiftOps = d.prevShiftOps;
     if(Array.isArray(d.prevShiftJobs)) prevShiftJobs = d.prevShiftJobs;
-    $("#previousAbnormal").textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, false);
+    if(Array.isArray(d.prevShiftDefects)) prevShiftDefects = d.prevShiftDefects;
+    $("#previousAbnormal").textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
     if(Array.isArray(d.currentDefects)){
       currentDefects = d.currentDefects;
       $("#issues").textContent = formatDefects(currentDefects, "sec4", false);
