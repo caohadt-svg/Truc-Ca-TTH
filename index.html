@@ -106,6 +106,33 @@ button{cursor:pointer}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.time-wrap{position:relative;display:flex;align-items:center}
+.time-wrap input{padding-right:42px}
+.time-clock-btn{
+  position:absolute;right:4px;top:50%;transform:translateY(-50%);
+  width:36px;height:36px;border:none;background:transparent;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;color:#475569;padding:0;
+}
+.time-clock-btn:hover:not(:disabled){background:#fff7ed;color:var(--orange-brand)}
+.time-clock-btn:disabled{opacity:.45;cursor:not-allowed}
+.time-popover{
+  position:absolute;left:0;top:calc(100% + 4px);z-index:120;
+  background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;
+  box-shadow:0 10px 25px rgba(15,23,42,0.18);
+  display:grid;grid-template-columns:1fr 1fr;width:168px;overflow:hidden;
+}
+.time-col{max-height:220px;overflow-y:auto;padding:4px;-webkit-overflow-scrolling:touch}
+.time-col:first-child{border-right:1px solid #e2e8f0}
+.time-col-head{
+  position:sticky;top:0;background:#fff7ed;color:#9a3412;font-size:11.5px;
+  font-weight:800;text-align:center;padding:4px 0;border-radius:6px;margin-bottom:3px;
+}
+.time-opt{
+  width:100%;border:none;background:transparent;border-radius:7px;
+  padding:7px 0;font-size:15px;font-weight:700;color:#334155;text-align:center;display:block;
+}
+.time-opt:hover{background:#f1f5f9}
+.time-opt.active{background:var(--orange-brand);color:#ffffff}
 .cwp-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .amp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
 .amp-item label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;text-align:center}
@@ -369,7 +396,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
       <div class="grid2">
         <div><label class="field">Khu vực / Hệ thống</label><select id="jobArea"></select></div>
         <div><label class="field">Phân loại công tác</label><select id="jobType"></select></div>
-        <div><label class="field">Thời điểm (24h · VD: 04:00)</label><input id="jobTime" type="text" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"></div>
+        <div><label class="field">Thời điểm (giờ:phút · 24h)</label><div class="time-wrap"><input id="jobTime" type="text" inputmode="numeric" maxlength="5" placeholder="HH:mm" autocomplete="off"><button type="button" class="time-clock-btn" id="btnTimePicker" aria-label="Chọn giờ 24h" title="Chọn giờ 24h"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></button><div id="timePopover" class="time-popover hidden"><div class="time-col" id="timeHourCol"><div class="time-col-head">Giờ</div></div><div class="time-col" id="timeMinCol"><div class="time-col-head">Phút</div></div></div></div></div>
         <div><label class="field">Nhóm báo cáo</label>
           <select id="jobGroup">
             <option value="ops" selected>Thao tác</option>
@@ -1437,7 +1464,8 @@ function applyEditLock(){
     if(el.readOnly) return;
     el.disabled = !st.ok;
   });
-  ["btnLoadHandover", "btnHandover"].forEach(id => { $("#" + id).disabled = !st.ok; });
+  ["btnLoadHandover", "btnHandover", "btnTimePicker"].forEach(id => { $("#" + id).disabled = !st.ok; });
+  if(!st.ok) $("#timePopover").classList.add("hidden");
   if(!st.ok) $("#btnJobSave").disabled = true;
 
   const lockBar = $("#lockBar");
@@ -1766,6 +1794,78 @@ $("#jobTime").addEventListener("input", (e) => {
 $("#jobTime").addEventListener("blur", () => {
   const norm = normalizeTime24($("#jobTime").value);
   if(norm) $("#jobTime").value = norm;
+});
+
+const timePopover = $("#timePopover");
+const timeHourCol = $("#timeHourCol");
+const timeMinCol = $("#timeMinCol");
+
+function currentHMParts(){
+  const norm = normalizeTime24($("#jobTime").value) || nowHHMM();
+  const parts = norm.split(":");
+  return { h: parts[0] || "00", m: parts[1] || "00" };
+}
+
+function renderTimePopoverActive(scrollInto = false){
+  const { h, m } = currentHMParts();
+  $$(".time-opt", timeHourCol).forEach(b => {
+    const on = b.dataset.v === h;
+    b.classList.toggle("active", on);
+    if(on && scrollInto) b.scrollIntoView({ block: "center" });
+  });
+  $$(".time-opt", timeMinCol).forEach(b => {
+    const on = b.dataset.v === m;
+    b.classList.toggle("active", on);
+    if(on && scrollInto) b.scrollIntoView({ block: "center" });
+  });
+}
+
+for(let h = 0; h < 24; h++){
+  const v = String(h).padStart(2, "0");
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "time-opt";
+  b.dataset.v = v;
+  b.textContent = v;
+  b.addEventListener("click", () => {
+    const cur = currentHMParts();
+    $("#jobTime").value = `${v}:${cur.m}`;
+    jobTimeTouched = true;
+    renderTimePopoverActive(false);
+  });
+  timeHourCol.appendChild(b);
+}
+for(let m = 0; m < 60; m++){
+  const v = String(m).padStart(2, "0");
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "time-opt";
+  b.dataset.v = v;
+  b.textContent = v;
+  b.addEventListener("click", () => {
+    const cur = currentHMParts();
+    $("#jobTime").value = `${cur.h}:${v}`;
+    jobTimeTouched = true;
+    renderTimePopoverActive(false);
+    timePopover.classList.add("hidden");
+  });
+  timeMinCol.appendChild(b);
+}
+
+$("#btnTimePicker").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const willOpen = timePopover.classList.contains("hidden");
+  timePopover.classList.toggle("hidden", !willOpen);
+  if(willOpen) renderTimePopoverActive(true);
+});
+
+document.addEventListener("click", (e) => {
+  if(!timePopover.classList.contains("hidden") && !e.target.closest(".time-wrap")){
+    timePopover.classList.add("hidden");
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if(e.key === "Escape") timePopover.classList.add("hidden");
 });
 
 $("#btnJobSave").addEventListener("click", async () => {
