@@ -501,14 +501,14 @@ return `
     <label class="field">Hệ thống bơm tuần hoàn</label>
     <div class="cwp-row">${U.map(u=>`<label class="choice-cwp"><input type="checkbox" data-f="cwp" value="${u}">CWP ${u}</label>`).join("")}</div>
     <div class="sub-panel hidden" data-cwp-amps>
-      <label class="field">Dòng điện làm việc của bơm tuần hoàn (A)</label>
-      <div class="amp-grid">${U.map(u=>`<div class="amp-item hidden" data-amp-wrap="${u}"><label>CWP ${u}</label><input inputmode="decimal" data-decimal data-f="cwpAmp" data-unit="${u}" placeholder="A"></div>`).join("")}</div>
+      <label class="field">Dòng điện làm việc của bơm tuần hoàn</label>
+      <div class="amp-grid">${U.map(u=>`<div class="amp-item hidden" data-amp-wrap="${u}"><label>CWP ${u}</label><input inputmode="decimal" data-decimal data-f="cwpAmp" data-unit="${u}"></div>`).join("")}</div>
     </div>
   </div>
 
   <div class="metric">
-    <label class="field">Mức nước đầu kênh 1A/1B/2A/2B (m)</label>
-    <div class="head4">${U.map(u=>`<span>${u}</span>`).join("")}</div>
+    <label class="field">Mức nước đầu kênh CWP 1A/1B/2A/2B</label>
+    <div class="head4">${U.map(u=>`<span>CWP ${u}</span>`).join("")}</div>
     <div class="grid4 num4">${U.map(()=>`<input inputmode="decimal" data-decimal data-f="level">`).join("")}</div>
   </div>
 
@@ -551,27 +551,27 @@ return `
   <div class="section-label">Bơm tuần hoàn & CNRV</div>
   <div class="metric">
     <label class="field">Áp suất đầu đẩy bơm tuần hoàn 1A/1B/2A/2B (MPa)</label>
-    <div class="head4">${U.map(u=>`<span>${u}</span>`).join("")}</div>
+    <div class="head4">${U.map(u=>`<span>CWP ${u}</span>`).join("")}</div>
     <div class="grid4 num4">${U.map(()=>`<input inputmode="decimal" data-decimal data-f="dis">`).join("")}</div>
   </div>
   <div class="metric">
     <label class="field">Áp suất dầu thủy lực van CNRV 1A/1B/2A/2B (MPa)</label>
-    <div class="head4">${U.map(u=>`<span>${u}</span>`).join("")}</div>
+    <div class="head4">${U.map(u=>`<span>CNRV ${u}</span>`).join("")}</div>
     <div class="grid4 num4">${U.map(()=>`<input inputmode="decimal" data-decimal data-f="hp">`).join("")}</div>
   </div>
   <div class="metric">
     <label class="field">Nhiệt độ dầu thủy lực van CNRV 1A/1B/2A/2B (°C)</label>
-    <div class="head4">${U.map(u=>`<span>${u}</span>`).join("")}</div>
+    <div class="head4">${U.map(u=>`<span>CNRV ${u}</span>`).join("")}</div>
     <div class="grid4 num4">${U.map(()=>`<input inputmode="decimal" data-decimal data-f="temp">`).join("")}</div>
   </div>
   <div class="metric">
     <label class="field">Mức dầu hệ thống thủy lực van CNRV 1A/1B/2A/2B (Lít)</label>
-    <div class="head4">${U.map(u=>`<span>${u}</span>`).join("")}</div>
-    <div class="grid4 num4">${U.map(()=>`<input inputmode="decimal" data-decimal data-f="oil" value="190">`).join("")}</div>
+    <div class="head4">${U.map(u=>`<span>CNRV ${u}</span>`).join("")}</div>
+    <div class="grid4 num4">${U.map(()=>`<input inputmode="decimal" data-decimal data-f="oil">`).join("")}</div>
   </div>
   <div class="metric">
     <label class="field">Bơm dầu thủy lực van CNRV 1A/1B/2A/2B</label>
-    <div class="head4">${U.map(u=>`<span>${u}</span>`).join("")}</div>
+    <div class="head4">${U.map(u=>`<span>CNRV ${u}</span>`).join("")}</div>
     <div class="grid4">${U.map(()=>`<select data-f="oilPump"><option>A</option><option>B</option></select>`).join("")}</div>
   </div>
 
@@ -613,7 +613,7 @@ return `
   <div class="grid2 metric">
     <div>
       <label class="field">Hệ thống trung hòa clo</label>
-      <select data-f="neutral"><option value="stop">Dừng / Không hoạt động</option><option value="run">Đang chạy</option></select>
+      <select data-f="neutral"><option value="stop">Dừng</option><option value="run">Đang chạy</option></select>
       <div class="sub-panel hidden" data-neutral-fan style="margin-top:6px">
         <label class="field">Quạt hút trung hòa</label>
         <div class="checks">
@@ -625,7 +625,7 @@ return `
     <div><label class="field">Khối lượng NaOH trong bể chứa (mm)</label><input inputmode="text" data-f="naoh" placeholder="Mức NaOH (mm)"></div>
     <div>
       <label class="field">Hệ thống bơm nước hồi</label>
-      <select data-f="returnPump"><option value="stop">Ngừng</option><option value="run">Đang chạy</option></select>
+      <select data-f="returnPump"><option value="stop">Dừng</option><option value="run">Đang chạy</option></select>
       <div class="sub-panel hidden" data-return-pumps style="margin-top:6px">
         <label class="field">Bơm nước hồi đang chạy</label>
         <div class="checks">
@@ -1824,8 +1824,7 @@ function resetForm(){
     const i = [...sel.options].findIndex(o => o.defaultSelected);
     sel.selectedIndex = i < 0 ? 0 : i;
   });
-  $$('[data-f="oil"]').forEach(el => el.value = "190");
-
+  
   prevShiftOps = [];
   prevShiftJobs = [];
   $("#previousAbnormal").textContent = formatPrevCombined([], [], false);
