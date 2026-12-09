@@ -168,7 +168,6 @@ textarea.tall{min-height:280px}
 textarea.xl{min-height:340px}
 textarea.job-input-compact{min-height:100px}
 
-/* Khung hiển thị chỉ xem (không có con trỏ nhập, chỉ cuộn và bôi đen chép) */
 .readonly-box{
   width:100%;
   min-height:200px;
@@ -274,11 +273,11 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   </div>
 
   <div id="draftNotice" class="card notice hidden" style="margin-top:8px">
-    <h2 class="card-title">Bản nháp của ca cũ</h2>
+    <h2 class="card-title">Dữ liệu đang lưu trên máy từ lần trước</h2>
     <p class="hint" id="draftNoticeText"></p>
     <div class="report-actions">
-      <button class="btn primary" type="button" id="btnStartCurrent">Bắt đầu ca hiện tại</button>
-      <button class="btn" type="button" id="btnKeepDraft">Giữ bản nháp cũ</button>
+      <button class="btn primary" type="button" id="btnStartCurrent">Mở ca mới của tôi</button>
+      <button class="btn" type="button" id="btnKeepDraft">Giữ nguyên màn hình này</button>
     </div>
   </div>
 
@@ -440,15 +439,13 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 (() => {
 const app = document.getElementById('app');
 
-/* ====== CẤU HÌNH ======
-   Link Web App Apps Script (đuôi /exec) để ghi & đọc dữ liệu từ Google Sheets */
 const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzj6NiPgXEQxc51BUu4AMZd2_AOO0pPFCnW23G3287l7wWDq12C7ciKPzru-DSYRG0-/exec";
 
 const PIN_KEY = "qt_shift_pin";
 const LISTS_KEY = "qt_shift_lists";
 const STORE_KEY = "qt_shift_report_v19";
-const SYNC_DEBOUNCE_MS = 8000;     // Tự đồng bộ ngầm toàn bộ các tab sau khi ngừng gõ 8 giây
-const SYNC_MIN_GAP_MS = 3000;      // Khoảng cách tối thiểu giữa 2 lần đồng bộ ngầm
+const SYNC_DEBOUNCE_MS = 8000;
+const SYNC_MIN_GAP_MS = 3000;
 
 const loginOverlay = document.getElementById('loginOverlay');
 const appPin = document.getElementById('appPin');
@@ -823,9 +820,6 @@ function getShiftIndex(){
   const idx = SHIFT_ORDER.indexOf($("#shift").value);
   return idx < 0 ? 0 : idx;
 }
-function normLine(x){
-  return String(x || "").replace(/^[-•*\s]+/, "").trim().toLowerCase();
-}
 function makeReqId(){
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
@@ -844,6 +838,23 @@ function syncRoster(force=false){
   const people = (roster[currentKip] || []).join(", ");
   if(force || !$("#staff").value.trim()) $("#staff").value = people;
   if(force || !$("#handoverPeople").value.trim()) $("#handoverPeople").value = people;
+}
+
+/* ====== SẮP XẾP THỨ TỰ GIỜ HHhMM ====== */
+function lineSortMinutes(line){
+  const m = String(line || "").replace(/^[-•*\s]+/, "").trim().match(/^(\d{1,2})[hH:](\d{2})\b/);
+  if(!m) return 99999;
+  let hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if(getShiftIndex() === 2 && hh < 12) hh += 24;
+  return hh * 60 + mm;
+}
+
+function sortLinesChronological(lines){
+  return (lines || [])
+    .map((text, idx) => ({ text, idx, min: lineSortMinutes(text) }))
+    .sort((a, b) => (a.min - b.min) || (a.idx - b.idx))
+    .map(x => x.text);
 }
 
 function appendRoutineCheckToEnd(rawText, routineLine = DEFAULT_DURING_TEXT){
@@ -876,7 +887,7 @@ function cleanUserLines(rawText, excludeSet){
 
 function formatOpsLines(rawText, compact=false){
   const excl = new Set([DEFAULT_DURING_TEXT.toLowerCase(), NO_OPS_TEXT.toLowerCase()]);
-  const lines = cleanUserLines(rawText, excl);
+  const lines = sortLinesChronological(cleanUserLines(rawText, excl));
   const sep = compact ? "\n" : "\n\n";
   const out = [];
   if(!lines.length){
@@ -893,7 +904,7 @@ function formatOpsLines(rawText, compact=false){
 
 function formatJobLines(rawText, compact=false){
   const excl = new Set([NO_JOB_TEXT.toLowerCase()]);
-  const lines = cleanUserLines(rawText, excl);
+  const lines = sortLinesChronological(cleanUserLines(rawText, excl));
   const sep = compact ? "\n" : "\n\n";
   if(!lines.length) return "- " + NO_JOB_TEXT;
   return lines.map(x => {
@@ -928,10 +939,11 @@ function mergeLinesIntoTextarea(ta, items, isOps){
       existing.push(clean);
     }
   });
+  const sorted = sortLinesChronological(existing);
   if(isOps){
-    ta.value = appendRoutineCheckToEnd(existing.map(x => "- " + x).join("\n"));
+    ta.value = appendRoutineCheckToEnd(sorted.map(x => "- " + x).join("\n"));
   } else {
-    ta.value = existing.length ? existing.map(x => "- " + x).join("\n") : "";
+    ta.value = sorted.length ? sorted.map(x => "- " + x).join("\n") : "";
   }
 }
 
@@ -940,25 +952,11 @@ function mergeShiftItemsIntoDuring(opsItems, jobItems){
   if(Array.isArray(jobItems) && jobItems.length) mergeLinesIntoTextarea($("#duringJobText"), jobItems, false);
 }
 
-function cleanBulletText(text, compact=false){
-  const arr = String(text||"").split(/\n+/).map(x=>x.trim());
-  const valid = arr.filter(x => x.replace(/^[-•*]\s*/, "").trim().length > 0);
-  const sep = compact ? "\n" : "\n\n";
-  return valid.map(x => {
-    let clean = x.replace(/^[-•*]\s*/, "").trim();
-    if(clean.length > 0 && !/^\d{1,2}h\d{2}/.test(clean)){
-      clean = clean.charAt(0).toUpperCase() + clean.slice(1);
-    }
-    return "- " + clean;
-  }).join(sep);
-}
-
 function vnDate(s){
   const a=String(s||"").split("-");
   return a.length===3 ? `${a[2]}/${a[1]}/${a[0]}` : s;
 }
 
-/* ====== PHÂN NHÓM KHIẾM KHUYẾT THEO 3 HỆ THỐNG CHÍNH ====== */
 function defectBucketIndex(he){
   const s = String(he || "").normalize("NFC").trim().toLowerCase();
   if(/clo|trung\s*h[oò]a|naoh/.test(s)) return 1;
@@ -1299,7 +1297,6 @@ function applyLists(b){
   if(b.roster && Object.keys(b.roster).length) roster = b.roster;
 }
 
-/* ----- Trạng thái nút Giao ca ----- */
 function updateHandoverBadge(){
   const badge = $("#handoverBadge");
   if(finalizedTime){
@@ -1311,7 +1308,6 @@ function updateHandoverBadge(){
   }
 }
 
-/* ----- Quyền ghi ----- */
 function renderWriterBox(b){
   const txt = $("#writerText"), claim = $("#btnClaim"), save = $("#btnJobSave");
   claim.classList.add("hidden");
@@ -1367,7 +1363,7 @@ function editState(){
   if(!b.eligible) return { ok: false, canClaim: false,
     reason: `${b.person.ten} không thuộc ${b.ctx.caLabel} (Kíp ${b.ctx.kip}) — chỉ xem.` };
   if(!draftIsCurrentShift(b)) return { ok: false, canClaim: false,
-    reason: "Bản nháp này không phải của ca đang trực — chỉ xem." };
+    reason: `Đang mở dữ liệu của ${$("#shift").value.split("|")[0]} (${vnDate($("#workDate").value)}) — chỉ xem. Bấm "Mở ca mới của tôi" để thao tác ca này.` };
   if(expiresAt && Date.now() > expiresAt) return { ok: false, canClaim: false,
     reason: "Đã hết thời gian trong ca — chỉ xem. Giao ca chỉ lưu được trong ca." };
   if(b.writer && b.writer !== b.person.ten) return { ok: false, canClaim: true,
@@ -1421,19 +1417,21 @@ function handleApiError(e){
   return false;
 }
 
-/* ----- Đồng bộ TOÀN BỘ dữ liệu ca từ máy chủ về máy này ----- */
 function applySyncedShift(h, shiftOps, shiftJobs){
   if(h && h.data){
     const d = h.data;
     if(d.receive) restorePhase(receivePhase, d.receive);
     if(d.handover) restorePhase(handoverPhase, d.handover);
     if(typeof d.duringOpsText === "string"){
-      $("#duringOpsText").value = appendRoutineCheckToEnd(d.duringOpsText);
+      $("#duringOpsText").value = appendRoutineCheckToEnd(
+        sortLinesChronological(cleanUserLines(d.duringOpsText, new Set([DEFAULT_DURING_TEXT.toLowerCase(), NO_OPS_TEXT.toLowerCase()]))).map(x => "- " + x).join("\n")
+      );
     } else if(typeof d.duringText === "string"){
       $("#duringOpsText").value = appendRoutineCheckToEnd(d.duringText);
     }
     if(typeof d.duringJobText === "string"){
-      $("#duringJobText").value = d.duringJobText;
+      const sortedJobs = sortLinesChronological(cleanUserLines(d.duringJobText, new Set([NO_JOB_TEXT.toLowerCase()])));
+      $("#duringJobText").value = sortedJobs.length ? sortedJobs.map(x => "- " + x).join("\n") : "";
     }
     if(h.isFinal){
       finalizedTime = h.finalizedAt || String(h.gioLuu || "").slice(0, 5);
@@ -1502,7 +1500,6 @@ async function doClaim(){
       r = await api("apiClaim", { force: true });
     }
     b.writer = b.person.ten;
-    // Tự động kéo toàn bộ dữ liệu của người trước (Nhận ca, Trong ca, Giao ca) về máy này
     if(r.curHandover || (r.curShiftOps && r.curShiftOps.length) || (r.curShiftJobs && r.curShiftJobs.length)){
       applySyncedShift(r.curHandover, r.curShiftOps, r.curShiftJobs);
     }
@@ -1519,7 +1516,6 @@ $("#btnClaim").addEventListener("click", doClaim);
 $("#btnClaim2").addEventListener("click", doClaim);
 $("#btnRetryNet").addEventListener("click", fullRefresh);
 
-/* ----- Khiếm khuyết (khung chỉ xem, phân theo 3 hệ thống chính) ----- */
 function applyDefects(list){
   if(!Array.isArray(list)) return;
   currentDefects = list;
@@ -1545,7 +1541,6 @@ $("#btnReloadDefects").addEventListener("click", async () => {
   }
 });
 
-/* ----- Giao ca của ca trước → đầu ca ----- */
 function formatPrevHandoverStatus(ph){
   if(ph.isFinal === false){
     return `bản nháp tự lưu bởi ${ph.nguoiLuu} lúc ${ph.gioLuu} — kíp trước chưa bấm Giao ca`;
@@ -1604,7 +1599,6 @@ async function saveHandoverToServer(isFinal, opts = {}){
   }, opts);
 }
 
-// Đồng bộ ngầm toàn bộ các tab (Nhận ca, Trong ca, Giao ca) lên sổ khi có thay đổi
 async function syncDraftToServer(forceImmediate = false, keepalive = false){
   if(savingHandover || !session.pin || !session.boot) return;
   if(draftRev === draftSavedRev) return;
@@ -1636,7 +1630,6 @@ async function syncDraftToServer(forceImmediate = false, keepalive = false){
   }
 }
 
-/* ----- Thao tác ca trước (từ sổ công tác, chỉ xem) ----- */
 function applyPrevShiftData(prev){
   const hint = $("#prevShiftHint");
   const box = $("#previousAbnormal");
@@ -1672,7 +1665,6 @@ async function loadPrevShiftFromServer(){
   }
 }
 
-/* ----- Ghi công tác ----- */
 $("#jobTime").addEventListener("input", () => { jobTimeTouched = true; });
 
 $("#btnJobSave").addEventListener("click", async () => {
@@ -1727,7 +1719,6 @@ $("#btnJobSave").addEventListener("click", async () => {
   updateWriterUI(session.boot);
 });
 
-/* ----- Nút Giao ca (chỉ lưu lên sổ, không chuyển ca, không khóa máy) ----- */
 $("#btnHandover").addEventListener("click", async () => {
   if(savingHandover) return;
   const st = $("#status");
@@ -1758,7 +1749,6 @@ $("#btnHandover").addEventListener("click", async () => {
   applyEditLock();
 });
 
-/* ====== ĐĂNG NHẬP / KHỞI ĐỘNG ====== */
 function showLogin(msg){
   loginOverlay.classList.remove("hidden");
   loginMsg.textContent = msg || "";
@@ -1808,8 +1798,9 @@ function showDraftNotice(b){
   const c = b.ctx;
   const dShift = $("#shift").value.split("|")[0];
   $("#draftNoticeText").textContent =
-    `Bản nháp trong máy là của Ca ${dShift} ngày ${vnDate($("#workDate").value)} (Kíp ${$("#kip").value}). ` +
-    `Ca hiện tại là ${c.caLabel} ngày ${vnDate(c.ngayCa)} (Kíp ${c.kip}).`;
+    `Máy đang giữ dữ liệu của Ca ${dShift} ngày ${vnDate($("#workDate").value)} (Kíp ${$("#kip").value}). ` +
+    `Ca của bạn đang mở là ${c.caLabel} ngày ${vnDate(c.ngayCa)} (Kíp ${c.kip}).`;
+  $("#btnStartCurrent").textContent = `Mở ca mới của tôi (${c.caLabel})`;
   $("#draftNotice").classList.remove("hidden");
 }
 $("#btnKeepDraft").addEventListener("click", () => { $("#draftNotice").classList.add("hidden"); applyEditLock(); });
@@ -1867,7 +1858,6 @@ function startCurrentShift(b){
   applyNextStaff(b);
   applyDefects(b.defects);
 
-  // Nếu ca hiện tại đã có dữ liệu đồng bộ trên sổ (từ người cùng kíp hoặc máy khác) thì tải về luôn
   if(b.curHandover && b.curHandover.data){
     applySyncedShift(b.curHandover, b.curShiftOps, b.curShiftJobs);
     $("#handoverHint").textContent = `Đã đồng bộ dữ liệu ca hiện tại (lưu bởi ${b.curHandover.nguoiLuu} lúc ${b.curHandover.gioLuu}).`;
@@ -1921,7 +1911,6 @@ function applyBoot(b, init){
       $("#draftNotice").classList.add("hidden");
       syncStaffFromServer(b);
 
-      // Nếu người khác đang ghi hoặc bản trên máy chủ mới hơn bản trong máy → tự đồng bộ về máy này
       const otherWriting = b.writer && b.writer !== b.person.ten;
       const serverNewer = b.curHandover && b.curHandover.updatedAtMs && (b.curHandover.updatedAtMs > localUpdatedAtMs);
       if(b.curHandover && (otherWriting || serverNewer)){
@@ -1968,7 +1957,6 @@ async function startup(){
   }
 }
 
-/* ====== ĐIỀU HƯỚNG TAB ====== */
 function switchTab(targetTab){
   $$(".tab").forEach(x=>x.classList.toggle("active", x.dataset.tab === targetTab));
   $$("[data-page]").forEach(p=>p.classList.toggle("hidden", p.dataset.page !== targetTab));
@@ -1989,7 +1977,6 @@ $$(".tab").forEach(btn=>btn.addEventListener("click",()=>{
   switchTab(btn.dataset.tab);
 }));
 
-/* ====== LƯU / KHÔI PHỤC BẢN NHÁP TRONG MÁY ====== */
 function serializePhase(p){
   const obj = {};
   const groups = {};
@@ -2100,7 +2087,6 @@ window.addEventListener("pagehide", () => {
   syncDraftToServer(true, true);
 });
 
-/* ====== KHỞI TẠO ====== */
 draftLoaded = loadDraft();
 setCurrentDateIfEmpty();
 if(!draftLoaded){
