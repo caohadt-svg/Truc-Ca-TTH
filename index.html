@@ -516,16 +516,16 @@ return `
 
   <div class="metric">
     <label class="field">Lưới quay</label>
-    <select data-f="screen"><option value="stop">Đang dừng</option><option value="run">Đang chạy</option></select>
+    <select data-f="screen"><option value="stop">Dừng</option><option value="run">Đang chạy</option></select>
     <div class="sub-panel hidden" data-screen-units>
-      <label class="field">Lưới quay đang chạy</label>
+      <label class="field">Đang hoạt động</label>
       <div class="checks">${U.map(u=>`<label class="choice"><input type="checkbox" data-f="screenUnit" value="${u}">${u}</label>`).join("")}</div>
     </div>
   </div>
 
   <div class="metric">
     <label class="field">Bơm rửa lưới</label>
-    <select data-f="washState"><option value="stop">Dừng / Không hoạt động</option><option value="run">Đang hoạt động</option></select>
+    <select data-f="washState"><option value="stop">Dừng</option><option value="run">Đang hoạt động</option></select>
     <div class="sub-panel hidden" data-wash-details>
       <div class="grid2">
         <div>
@@ -545,7 +545,7 @@ return `
 
   <div class="metric">
     <label class="field">Máy cào rác</label>
-    <select data-f="rake"><option>Không hoạt động</option><option>Đang hoạt động</option></select>
+    <select data-f="rake"><option>Dừngg</option><option>Đang hoạt động</option></select>
   </div>
 
   <div class="section-label">Bơm tuần hoàn & CNRV</div>
@@ -578,7 +578,7 @@ return `
   <div class="section-label">Hệ thống nhà clo</div>
   <div class="metric">
     <label class="field">Hệ thống nhà clo</label>
-    <select data-f="chlorineState"><option value="run">Đang chạy</option><option value="stop" selected>Dừng</option></select>
+    <select data-f="chlorineState"><option value="run">Đang hoạt động</option><option value="stop" selected>Dừng</option></select>
   </div>
 
   <div class="sub-panel hidden" data-chlorine-active>
@@ -613,7 +613,7 @@ return `
   <div class="grid2 metric">
     <div>
       <label class="field">Hệ thống trung hòa clo</label>
-      <select data-f="neutral"><option value="stop">Dừng</option><option value="run">Đang chạy</option></select>
+      <select data-f="neutral"><option value="stop">Dừng</option><option value="run">Đang hoạt động</option></select>
       <div class="sub-panel hidden" data-neutral-fan style="margin-top:6px">
         <label class="field">Quạt hút trung hòa</label>
         <div class="checks">
@@ -625,7 +625,7 @@ return `
     <div><label class="field">Khối lượng NaOH trong bể chứa (mm)</label><input inputmode="text" data-f="naoh" placeholder="Mức NaOH (mm)"></div>
     <div>
       <label class="field">Hệ thống bơm nước hồi</label>
-      <select data-f="returnPump"><option value="stop">Dừng</option><option value="run">Đang chạy</option></select>
+      <select data-f="returnPump"><option value="stop">Dừng</option><option value="run">Đang hoạt động</option></select>
       <div class="sub-panel hidden" data-return-pumps style="margin-top:6px">
         <label class="field">Bơm nước hồi đang chạy</label>
         <div class="checks">
