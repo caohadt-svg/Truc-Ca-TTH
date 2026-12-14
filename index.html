@@ -340,7 +340,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     <button class="tab" type="button" data-tab="during">Trong ca</button>
     <button class="tab" type="button" data-tab="handover">Giao ca</button>
     <button class="tab" type="button" data-tab="report">Báo cáo</button>
-    <button class="tab" type="button" data-tab="zalo">Zalo</button>
+    <button class="tab" type="button" data-tab="zalo">Dán Zalo</button>
   </div>
 
   <!-- TAB 1: NHẬN CA -->
@@ -517,7 +517,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
         </div>
       </div>
       <div class="metric">
-        <label class="field">Nội dung (Ca Khuya chọn ngày lúc 23h, mốc 00h–07h tự nhảy sang hôm sau)</label>
+        <label class="field">Nội dung</label>
         <textarea id="zaloText" class="tall"></textarea>
       </div>
 
@@ -1758,6 +1758,35 @@ async function reloadHandover(){
 }
 $("#btnLoadHandover").addEventListener("click", reloadHandover);
 
+function buildHandoverArchiveText(){
+  const [shiftName, shiftHour] = $("#shift").value.split("|");
+  const staff = $("#staff").value.trim();
+  const recvEquip = phaseText(receivePhase, true);
+  const during = formatDuringCombined(
+    $("#duringOpsText").value,
+    $("#duringJobText").value,
+    $("#duringDefectText").value,
+    true
+  );
+  const handEquip = phaseText(handoverPhase, true);
+  const issuesSecIV = formatDefects(currentDefects, "secIV", true);
+  const handPeople = $("#handoverPeople").value.trim();
+  const recvPeople = $("#receivePeople").value.trim();
+
+  return `Ngày trực: ${vnDate($("#workDate").value)} | Ca ${shiftName} (${shiftHour}) | Kíp ${$("#kip").value}
+Nhân sự trực: ${staff}
+I. Tình trạng thiết bị đầu ca (Nhận ca):
+${recvEquip}
+II. Diễn biến trong ca:
+${during}
+III. Tình trạng thiết bị cuối ca (Giao ca):
+${handEquip}
+IV. Tồn tại / Khiếm khuyết & Xác nhận giao - nhận:
+${issuesSecIV}
+Giao ca: ${handPeople}
+Nhận ca: ${recvPeople}`;
+}
+
 async function saveHandoverToServer(isFinal, opts = {}){
   const data = {
     receive: serializePhase(receivePhase),
@@ -1767,8 +1796,7 @@ async function saveHandoverToServer(isFinal, opts = {}){
     handover: serializePhase(handoverPhase),
     handoverPeople: $("#handoverPeople").value
   };
-  const text = "III. Giao ca\n" + phaseText(handoverPhase, true) +
-    "\nIV. Bất thường, khiếm khuyết, lưu ý\n" + formatDefects(currentDefects, "secIV", true);
+  const text = buildHandoverArchiveText();
   return api("apiSaveHandover", {
     ngayCa: $("#workDate").value,
     caIndex: getShiftIndex(),
