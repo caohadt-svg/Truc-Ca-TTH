@@ -264,6 +264,18 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 .report{min-height:460px;font-family:inherit;line-height:1.5}
 .report-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .draft-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.hist-source-box{
+  background:var(--soft);border:1px dashed #fdba74;border-radius:10px;
+  padding:9px 11px;margin:10px 0 8px;font-size:13px;line-height:1.45;color:#7c2d12;font-weight:600;
+}
+.hist-source-box.warn{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+.hist-src-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.hist-src-btn{
+  border:1.5px solid var(--line);background:#ffffff;color:#334155;
+  border-radius:10px;min-height:40px;padding:7px 9px;font-size:13px;font-weight:700;text-align:center;
+}
+.hist-src-btn.active{background:#e0f2fe;border-color:#0284c7;color:#0369a1}
+.hist-src-btn:disabled{opacity:.45;cursor:not-allowed}
 .btn-reset-span{grid-column:1/-1}
 
 .zalo-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
@@ -495,6 +507,33 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
       </div>
       <div class="handover-badge-wrap"><span id="handoverBadge" class="handover-badge">Chưa giao ca</span></div>
     </div>
+
+    <div class="card" data-hist-box>
+      <h2 class="card-title">Truy xuất BC Mail ca đã trực</h2>
+      <p class="hint" id="histPermHint">Dùng khi quên gửi mail cuối ca. Chỉ truy xuất được ca có tên bạn trực (tính cả thế ca). Không ảnh hưởng dữ liệu ca hiện tại.</p>
+      <div class="grid2">
+        <div><label class="field">Ngày bắt đầu ca</label><input id="histDate" type="date"></div>
+        <div><label class="field">Loại ca</label>
+          <select id="histShift">
+            <option value="0">Sáng · 07h00–15h00</option>
+            <option value="1">Chiều · 15h00–23h00</option>
+            <option value="2">Khuya · 23h00–07h00</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn primary" type="button" id="btnFetchHistMail" style="width:100%;margin-top:10px">Truy xuất BC Mail</button>
+      <div id="histStatus" class="status" aria-live="polite"></div>
+
+      <div id="histResultBox" class="hidden">
+        <div id="histSourceInfo" class="hist-source-box"></div>
+        <div class="hist-src-row">
+          <button class="hist-src-btn" type="button" id="btnHistSrcNext">Giao ca: Đầu ca sau</button>
+          <button class="hist-src-btn" type="button" id="btnHistSrcSelf">Giao ca: Ca này tự ghi</button>
+        </div>
+        <textarea id="histReportText" class="report" readonly></textarea>
+        <button class="btn success" type="button" id="btnCopyHistMail" style="width:100%;margin-top:10px">Sao chép BC Mail ca này</button>
+      </div>
+    </div>
   </section>
 
   <!-- TAB 7: DÁN TIN ZALO (CÓ MẬT KHẨU RIÊNG) -->
@@ -588,6 +627,9 @@ let prevShiftLoadingPromise = null;
 let draftLoaded = false;
 let pendingSig = "";
 let pendingReqId = "";
+let histMailData = null;
+let histHandoverSource = "next";
+let histTouched = false;
 
 let draftRev = 0;
 let draftSavedRev = 0;
@@ -1348,6 +1390,236 @@ function phaseText(p, isGroup=false){
   return lines.join(isGroup ? "\n" : "\n\n");
 }
 
+function hasPhaseData(obj){
+  if(!obj || typeof obj !== "object") return false;
+  const checkKeys = ["cwp","screenUnit","washPump","meter","channel","booster","seaFilter","neutralFan","returnPumpUnit","hclPump"];
+  for(const k of checkKeys){
+    if(Array.isArray(obj[k]) && obj[k].length) return true;
+  }
+  const numArrKeys = ["cwpAmp","level","dis","hp","temp","oil","ppm"];
+  for(const k of numArrKeys){
+    if(Array.isArray(obj[k]) && obj[k].some(x => String(x ?? "").trim() !== "")) return true;
+  }
+  const textKeys = ["washPressure","totalCylinder","remainingCylinder","naoh","tankA","tankB","chlorineSupply"];
+  for(const k of textKeys){
+    if(String(obj[k] ?? "").trim() !== "") return true;
+  }
+  if(["screen","washState","chlorineState","neutral","returnPump"].some(k => obj[k] === "run")) return true;
+  if(obj.rake && obj.rake !== "Dừng") return true;
+  return false;
+}
+
+function countPhaseMeasurements(obj){
+  if(!obj || typeof obj !== "object") return 0;
+  let count = 0;
+  ["cwpAmp","level","dis","hp","temp","ppm"].forEach(k => {
+    if(Array.isArray(obj[k])){
+      obj[k].forEach(x => { if(String(x ?? "").trim() !== "") count++; });
+    }
+  });
+  ["tankA","tankB","naoh","washPressure"].forEach(k => {
+    if(String(obj[k] ?? "").trim() !== "") count++;
+  });
+  return count;
+}
+
+function phaseObjText(obj, isGroup=false){
+  if(!hasPhaseData(obj)){
+    return "- (Chưa có dữ liệu thiết bị được lưu cho phần này.)";
+  }
+  const arr = k => Array.isArray(obj[k]) ? obj[k] : [];
+  const str = (k, def="") => (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "")
+    ? String(obj[k]).trim().replace(/,/g, ".")
+    : def;
+  const nums = k => {
+    const a = arr(k);
+    return U.map((_, i) => normalizeDotDecimal(a[i] ?? ""));
+  };
+
+  const cwp = arr("cwp");
+  const screenState = str("screen", "stop");
+  const screenUnits = arr("screenUnit");
+  const screen = screenState === "run"
+    ? `đang chạy lưới quay${screenUnits.length ? " " + screenUnits.join(", ") : ""}`
+    : "đang dừng";
+
+  const washState = str("washState", "stop");
+  let washStr = "Dừng / Không hoạt động";
+  if(washState === "run"){
+    const wp = arr("washPump");
+    const pr = str("washPressure");
+    washStr = "Đang hoạt động";
+    if(wp.length) washStr += ` bơm ${wp.join(", ")}`;
+    if(pr) washStr += `, áp suất: ${pr} MPa`;
+  }
+
+  const isChlorineRun = str("chlorineState", "stop") === "run";
+  const isReturnRun = str("returnPump", "stop") === "run";
+  const tankA = str("tankA");
+  const tankB = str("tankB");
+  const totalCyl = str("totalCylinder");
+  const remainCyl = str("remainingCylinder");
+
+  const cwpStr = cwp.length ? `chạy bơm tuần hoàn ${cwp.map(x => "CWP " + x).join(", ")}` : "Đang dừng";
+  let cwpDis = nums("dis").filter(Boolean).join("/") || "";
+  if(cwpDis && !cwpDis.toLowerCase().includes("mpa")) cwpDis += " MPa";
+
+  let tempVals = nums("temp").filter(Boolean).join("/") || "";
+  if(tempVals && !tempVals.includes("°C")) tempVals += " °C";
+
+  let naohStr = str("naoh");
+  if(naohStr && !naohStr.toLowerCase().includes("mm")) naohStr += " mm";
+
+  const tankStr = (tankA || tankB) ? `${tankA || "0"}/${tankB || "0"} mm` : "0/0 mm";
+
+  const lines = [`- Hệ thống bơm tuần hoàn: ${cwpStr}`];
+  const amps = arr("cwpAmp");
+  const ampParts = [];
+  cwp.forEach(u => {
+    const idx = U.indexOf(u);
+    const v = idx >= 0 ? normalizeDotDecimal(amps[idx] ?? "") : "";
+    if(v) ampParts.push(`CWP ${u}: ${v} A`);
+  });
+  if(ampParts.length) lines.push(`- Dòng điện làm việc bơm tuần hoàn: ${ampParts.join(", ")}`);
+
+  const oilPumps = U.map((_, i) => (arr("oilPump")[i] || "A"));
+
+  lines.push(
+`- Mức nước đầu kênh 1A/1B/2A/2B: ${nums("level").join("/")} m`,
+`- Tình trạng hoạt động của lưới quay: ${screen}`,
+`- Tình trạng hoạt động của bơm rửa lưới: ${washStr}`,
+`- Tình trạng hoạt động của máy cào rác: ${str("rake", "Dừng")}`,
+`- Áp suất đầu đẩy bơm tuần hoàn 1A/1B/2A/2B: ${cwpDis}`,
+`- Áp suất hệ thống dầu thủy lực van CNRV 1A/1B/2A/2B: ${nums("hp").join("/")} MPa`,
+`- Nhiệt độ dầu thủy lực van CNRV 1A/1B/2A/2B: ${tempVals}`,
+`- Mức dầu hệ thống thủy lực van CNRV 1A/1B/2A/2B: ${nums("oil").join("/")} lít`,
+`- Bơm dầu thủy lực van CNRV 1A/1B/2A/2B: Bơm ${oilPumps.join("/")}`
+  );
+
+  if(isChlorineRun){
+    const supply = str("chlorineSupply");
+    const meter = arr("meter");
+    const channel = arr("channel");
+    const cParts = [];
+    if(supply) cParts.push(`đang chạy clo nhánh cấp ${supply}`);
+    if(meter.length) cParts.push(`qua bộ định lượng ${meter.join(", ")}`);
+    if(channel.length) cParts.push(`xả châm liên tục xuống kênh ${channel.join(", ")}`);
+
+    const booster = arr("booster");
+    const boosterStr = !booster.length ? "" : (booster.includes("Không hoạt động") ? "Không hoạt động" : `đang chạy bơm ${booster.join(", ")}`);
+    const seaFilter = arr("seaFilter");
+    const seaFilterStr = seaFilter.length ? `Lọc ${seaFilter.join(", ")}` : "Đang dừng";
+
+    lines.push(`- Hệ thống nhà clo: ${cParts.join(" ") || "Đang chạy"}`);
+    lines.push(`- Bơm tăng áp nước biển: ${boosterStr}`);
+    lines.push(`- Bộ lọc nước biển A/B: ${seaFilterStr}`);
+    lines.push(`- Nồng độ châm clo tại kênh 1A/1B/2A/2B: ${nums("ppm").join("/")}`);
+  } else {
+    lines.push(`- Hệ thống nhà clo: Dừng`);
+  }
+
+  const neutralState = str("neutral", "stop");
+  const neutralFans = arr("neutralFan");
+  const neutralStr = neutralState !== "run"
+    ? "Dừng / Không hoạt động"
+    : ("Đang chạy" + (neutralFans.length ? ` quạt ${neutralFans.join(", ")}` : ""));
+
+  const returnUnits = arr("returnPumpUnit");
+  const returnStr = !isReturnRun
+    ? "Ngừng"
+    : ("Đang chạy" + (returnUnits.length ? ` bơm ${returnUnits.join(", ")}` : ""));
+
+  const hclPumps = arr("hclPump");
+  const hclStr = hclPumps.length ? `Đang chạy bơm ${hclPumps.join(", ")}` : "Không hoạt động";
+
+  lines.push(
+`- Hệ thống trung hòa clo: ${neutralStr}`,
+`- Khối lượng NaOH trong bể chứa: ${naohStr}`,
+`- Hệ thống bơm nước hồi: ${returnStr}`
+  );
+
+  if(isReturnRun){
+    lines.push(`- Bơm axit HCl: ${hclStr}`);
+  }
+
+  lines.push(`- Mức bể nước thu hồi A/B: ${tankStr}`);
+
+  if(totalCyl || remainCyl){
+    lines.push(`- Tổng số bình Clo: ${totalCyl || "0"}`);
+    lines.push(`- Tổng số bình Clo khả dụng: ${remainCyl || "0"}`);
+  }
+
+  return lines.join(isGroup ? "\n" : "\n\n");
+}
+
+function buildHistoricalMailReport(d, handoverSource){
+  const shiftSpec = SHIFT_ORDER[d.caIndex] || SHIFT_ORDER[0];
+  const [shiftName, shiftRange] = shiftSpec.split("|");
+  const prevIdx = (d.caIndex + 2) % 3;
+
+  const prevOpsRaw = (Array.isArray(d.prevOps) ? d.prevOps : []).join("\n");
+  const prevJobsRaw = (Array.isArray(d.prevJobs) ? d.prevJobs : []).join("\n");
+  const prevDefsRaw = (Array.isArray(d.prevDefects) ? d.prevDefects : []).join("\n");
+  const prev = `3.1. Thao tác ca trước:\n\n${formatOpsLines(prevOpsRaw, false, prevIdx)}\n\n3.2. Công tác ca trước:\n\n${formatJobLines(prevJobsRaw, false, prevIdx)}\n\n3.3. Khiếm khuyết ca trước:\n\n${formatInShiftDefectLines(prevDefsRaw, false, prevIdx)}`;
+
+  const curOpsRaw = (Array.isArray(d.curOps) ? d.curOps : []).join("\n");
+  const curJobsRaw = (Array.isArray(d.curJobs) ? d.curJobs : []).join("\n");
+  const curDefsRaw = (Array.isArray(d.curDefects) ? d.curDefects : []).join("\n");
+  const during = `1. Thao tác:\n\n${formatOpsLines(curOpsRaw, false, d.caIndex)}\n\n2. Công tác:\n\n${formatJobLines(curJobsRaw, false, d.caIndex)}\n\n3. Khiếm khuyết trong ca:\n\n${formatInShiftDefectLines(curDefsRaw, false, d.caIndex)}`;
+
+  const issuesSec4 = formatDefects(d.defectsAtShift, "sec4", false);
+  const issuesSecIV = formatDefects(d.defectsAtShift, "secIV", false);
+
+  const recvObj = hasPhaseData(d.receiveData)
+    ? d.receiveData
+    : (hasPhaseData(d.prevHandoverData) ? d.prevHandoverData : null);
+  const handObj = handoverSource === "next" ? d.nextReceiveData : d.curHandoverData;
+
+  const staff = (Array.isArray(d.staff) ? d.staff : []).join(", ");
+
+  return `Kính gửi: Lãnh đạo PXVH – NMNĐ Quảng Trạch.
+
+           Cc: CBNV PXVH – NMNĐ Quảng Trạch.
+
+HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${d.kip}) báo cáo tình hình trực ca ${shiftName} thử nghiệm ngày: ${vnDate(d.ngayCa)} (từ ${shiftRange}) như sau:
+
+I. Nhận ca:
+
+1. Nhân sự: ${staff}
+
+2. Tình trạng thiết bị đầu ca:
+
+${phaseObjText(recvObj, false)}
+
+3. Thao tác / Công tác ca trước:
+
+${prev}
+
+4. Tồn tại:
+
+${issuesSec4}
+
+II. Trong ca:
+
+${during}
+
+III. Giao ca:
+
+${phaseObjText(handObj, false)}
+
+IV. Bất thường, khiếm khuyết, lưu ý:
+
+${issuesSecIV}
+
+Giao ca: ${String(d.handoverPeople || staff).trim()}
+
+Nhận ca: ${String(d.receivePeople || "").trim()}
+
+Kính báo cáo.
+
+Trân trọng./.`;
+}
+
 function buildMailReport(){
   const [shiftName]= $("#shift").value.split("|");
   const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
@@ -1486,6 +1758,188 @@ $("#copyMailReport").addEventListener("click",async()=>{
   $("#reportTitle").textContent = "BC Mail";
   $("#reportText").value = content;
   await copyText(content, "Đã sao chép BC Mail.");
+});
+
+/* ====== TRUY XUẤT BC MAIL CA ĐÃ TRỰC ====== */
+function renderHistoricalMailView(){
+  const d = histMailData;
+  const box = $("#histResultBox");
+  if(!d){
+    box.classList.add("hidden");
+    return;
+  }
+  const hasSelf = hasPhaseData(d.curHandoverData);
+  const hasNext = hasPhaseData(d.nextReceiveData);
+  const selfMeas = countPhaseMeasurements(d.curHandoverData);
+  const nextMeas = countPhaseMeasurements(d.nextReceiveData);
+
+  if(histHandoverSource === "next" && !hasNext && hasSelf) histHandoverSource = "self";
+  if(histHandoverSource === "self" && !hasSelf && hasNext) histHandoverSource = "next";
+
+  const btnNext = $("#btnHistSrcNext");
+  const btnSelf = $("#btnHistSrcSelf");
+  const nextCaShort = (d.nextMeta && d.nextMeta.caLabel)
+    ? d.nextMeta.caLabel.replace(/\s*\([^)]*\)/, "").trim()
+    : "ca sau";
+  const nextDayShort = (d.nextMeta && d.nextMeta.ngayCa) ? ` (${vnDate(d.nextMeta.ngayCa).slice(0, 5)})` : "";
+  btnNext.textContent = `Giao ca: Đầu ${nextCaShort}${nextDayShort}`;
+
+  if(!hasSelf){
+    btnSelf.textContent = "Giao ca: Ca này (chưa có)";
+  } else if(selfMeas === 0){
+    btnSelf.textContent = "Giao ca: Ca này (thiếu số đo)";
+  } else if(d.curHandoverMeta && d.curHandoverMeta.isFinal){
+    btnSelf.textContent = "Giao ca: Ca này đã chốt";
+  } else {
+    btnSelf.textContent = "Giao ca: Ca này tự lưu";
+  }
+
+  btnNext.disabled = !hasNext;
+  btnSelf.disabled = !hasSelf;
+  btnNext.classList.toggle("active", histHandoverSource === "next" && hasNext);
+  btnSelf.classList.toggle("active", histHandoverSource === "self" && hasSelf);
+
+  const infoParts = [];
+  let isWarn = false;
+
+  if(!hasPhaseData(d.receiveData)){
+    if(hasPhaseData(d.prevHandoverData)){
+      const pm = d.prevHandoverMeta;
+      infoParts.push(`• Đầu ca: tự lấy từ giao ca của ca trước (${pm ? pm.caLabel + " ngày " + vnDate(pm.ngayCa) : "ca trước"}).`);
+    } else {
+      infoParts.push("• Đầu ca: chưa có số liệu thiết bị trên sổ.");
+      isWarn = true;
+    }
+  }
+
+  if(histHandoverSource === "next" && hasNext){
+    const nm = d.nextMeta || {};
+    const extra = nextMeas === 0 ? " — chú ý: đầu ca sau cũng chưa điền đủ số đo" : "";
+    if(nextMeas === 0) isWarn = true;
+    infoParts.push(`• Giao ca: đang lấy từ đầu ${nm.caLabel || "ca sau"} ngày ${vnDate(nm.ngayCa || "")} (Kíp ${nm.kip || ""}${nm.nguoiLuu ? ", " + nm.nguoiLuu + " lúc " + nm.gioLuu : ""})${extra}.`);
+  } else if(histHandoverSource === "self" && hasSelf){
+    const cm = d.curHandoverMeta || {};
+    if(selfMeas === 0){
+      isWarn = true;
+      if(!hasNext){
+        infoParts.push(`• Giao ca: ca này chưa điền số đo cuối ca và ${nextCaShort} chưa nhập đầu ca — chờ ca sau nhập xong rồi bấm Truy xuất lại.`);
+      } else {
+        infoParts.push("• Giao ca: đang xem bản của ca này (thiếu số đo cuối ca). Bấm sang nút Đầu ca sau để lấy đủ số liệu.");
+      }
+    } else {
+      const stLbl = cm.isFinal ? "đã bấm Giao ca" : "bản tự lưu";
+      infoParts.push(`• Giao ca: đang lấy từ bản ca này tự ghi (${stLbl}${cm.nguoiLuu ? ", " + cm.nguoiLuu + " lúc " + cm.gioLuu : ""}).`);
+    }
+  } else {
+    isWarn = true;
+    infoParts.push("• Giao ca: cả ca này và đầu ca sau đều chưa có số liệu thiết bị.");
+  }
+
+  const infoEl = $("#histSourceInfo");
+  infoEl.classList.toggle("warn", isWarn);
+  infoEl.innerHTML = infoParts.map(escapeHtml).join("<br>");
+  $("#histReportText").value = buildHistoricalMailReport(d, histHandoverSource);
+  box.classList.remove("hidden");
+}
+
+function resetHistoricalMailView(){
+  histMailData = null;
+  histHandoverSource = "next";
+  histTouched = false;
+  $("#histResultBox").classList.add("hidden");
+  $("#histReportText").value = "";
+  $("#histStatus").textContent = "";
+  $("#histStatus").classList.remove("err");
+}
+
+$("#histDate").addEventListener("change", () => { histTouched = true; });
+$("#histShift").addEventListener("change", () => { histTouched = true; });
+
+$("#btnHistSrcNext").addEventListener("click", () => {
+  if(!histMailData || !hasPhaseData(histMailData.nextReceiveData)) return;
+  histHandoverSource = "next";
+  renderHistoricalMailView();
+});
+
+$("#btnHistSrcSelf").addEventListener("click", () => {
+  if(!histMailData || !hasPhaseData(histMailData.curHandoverData)) return;
+  histHandoverSource = "self";
+  renderHistoricalMailView();
+});
+
+$("#btnFetchHistMail").addEventListener("click", async () => {
+  const st = $("#histStatus");
+  const btn = $("#btnFetchHistMail");
+  const ngayCa = $("#histDate").value;
+  const caIndex = Number($("#histShift").value);
+  st.classList.remove("err");
+
+  if(!session.pin){
+    st.textContent = "Chưa đăng nhập.";
+    st.classList.add("err");
+    return;
+  }
+  if(!ngayCa){
+    st.textContent = "Chưa chọn ngày bắt đầu ca.";
+    st.classList.add("err");
+    return;
+  }
+
+  btn.disabled = true;
+  st.textContent = "Đang truy xuất dữ liệu…";
+  try{
+    const d = await api("apiShiftMailReport", { ngayCa, caIndex });
+    histMailData = d;
+    const hasSelf = hasPhaseData(d.curHandoverData);
+    const hasNext = hasPhaseData(d.nextReceiveData);
+    const selfMeas = countPhaseMeasurements(d.curHandoverData);
+    const nextMeas = countPhaseMeasurements(d.nextReceiveData);
+    // Tự so sánh độ đầy đủ số đo: kíp tự ghi đủ số đo thì lấy của ca này; ghi thiếu/bỏ trống thì tự lấy đầu ca sau
+    if(hasNext && (nextMeas > selfMeas) && (selfMeas < 6 || nextMeas >= selfMeas + 5)){
+      histHandoverSource = "next";
+    } else if(hasSelf && selfMeas > 0){
+      histHandoverSource = "self";
+    } else if(hasNext){
+      histHandoverSource = "next";
+    } else {
+      histHandoverSource = "self";
+    }
+    renderHistoricalMailView();
+    st.textContent = `Đã tạo xong BC Mail cho ${d.caLabel} ngày ${vnDate(d.ngayCa)} (Kíp ${d.kip}).`;
+  }catch(e){
+    if(handleApiError(e)) return;
+    histMailData = null;
+    $("#histResultBox").classList.add("hidden");
+    st.textContent = cleanErr(e);
+    st.classList.add("err");
+  }
+  btn.disabled = false;
+});
+
+$("#btnCopyHistMail").addEventListener("click", async () => {
+  const text = $("#histReportText").value;
+  const st = $("#histStatus");
+  if(!text) return;
+  let ok = false;
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  }catch(e){}
+  if(!ok){
+    const rt = $("#histReportText");
+    rt.removeAttribute("readonly");
+    rt.focus();
+    rt.select();
+    rt.setSelectionRange(0, 999999);
+    try { ok = document.execCommand("copy"); } catch(e){}
+    rt.setAttribute("readonly", true);
+  }
+  st.classList.remove("err");
+  st.textContent = ok
+    ? `Đã sao chép BC Mail (${histMailData ? histMailData.caLabel + " ngày " + vnDate(histMailData.ngayCa) : "ca đã trực"}).`
+    : "Đã chọn toàn bộ nội dung — hãy bấm Copy.";
 });
 
 /* ====== KẾT NỐI GOOGLE SHEETS (Apps Script) ====== */
@@ -1627,7 +2081,7 @@ function editState(){
 function applyEditLock(){
   const st = editState();
   $$("input, select, textarea").forEach(el => {
-    if(el.closest && el.closest('[data-page="zalo"]')) return;
+    if(el.closest && (el.closest('[data-page="zalo"]') || el.closest('[data-hist-box]'))) return;
     if(el.hasAttribute("data-hardlock")){
       el.disabled = true;
       return;
@@ -2292,6 +2746,7 @@ function logout(msg){
   localStorage.removeItem(USER_KEY);
   $("#whoami").textContent = "Chưa đăng nhập";
   $("#btnSwitchUser").classList.add("hidden");
+  resetHistoricalMailView();
   updateWriterUI(null);
   showLogin(msg);
 }
@@ -2436,6 +2891,15 @@ function applyBoot(b, init){
   cacheUser(b.person);
   $("#whoami").textContent = `${b.person.ten} · Kíp ${b.person.kip}`;
   $("#btnSwitchUser").classList.toggle("hidden", !(b.person && b.person.isAdmin));
+  if(b.person && b.person.isAdmin){
+    $("#histPermHint").textContent = "Dùng khi cần xuất lại BC Mail ca cũ. Tài khoản Admin có thể truy xuất mọi ca. Không ảnh hưởng dữ liệu ca hiện tại.";
+  } else {
+    $("#histPermHint").textContent = "Dùng khi quên gửi mail cuối ca. Chỉ truy xuất được ca có tên bạn trực (tính cả thế ca). Không ảnh hưởng dữ liệu ca hiện tại.";
+  }
+  if(b.lastMyShift && !histTouched){
+    $("#histDate").value = b.lastMyShift.ngayCa;
+    $("#histShift").value = String(b.lastMyShift.caIndex);
+  }
   applyLists(b);
   cacheLists(b);
   syncJobTypeForGroup($("#jobGroup").value);
@@ -3022,6 +3486,7 @@ window.addEventListener("pagehide", () => {
 });
 
 initZaloTab();
+if(!$("#histDate").value){ const _c = detectCurrentShift(); $("#histDate").value = _c.date; $("#histShift").value = String(Math.max(0, SHIFT_ORDER.indexOf(_c.shift))); }
 draftLoaded = loadDraft();
 setCurrentDateIfEmpty();
 if(!draftLoaded){
