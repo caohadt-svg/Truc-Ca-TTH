@@ -1015,18 +1015,18 @@ function parseLeadingTimeLine(rawLine, lineNum){
   return { ok: true, hh, mm, gio, text };
 }
 
-function lineSortMinutes(line){
+function lineSortMinutes(line, shiftIdx = getShiftIndex()){
   const m = String(line || "").replace(/^[-•*\s]+/, "").trim().match(/^(\d{1,2})[hHgG:](\d{2})\b/i);
   if(!m) return 99999;
   let hh = Number(m[1]);
   const mm = Number(m[2]);
-  if(getShiftIndex() === 2 && hh < 12) hh += 24;
+  if(shiftIdx === 2 && hh < 12) hh += 24;
   return hh * 60 + mm;
 }
 
-function sortLinesChronological(lines){
+function sortLinesChronological(lines, shiftIdx = getShiftIndex()){
   return (lines || [])
-    .map((text, idx) => ({ text, idx, min: lineSortMinutes(text) }))
+    .map((text, idx) => ({ text, idx, min: lineSortMinutes(text, shiftIdx) }))
     .sort((a, b) => (a.min - b.min) || (a.idx - b.idx))
     .map(x => x.text);
 }
@@ -1053,9 +1053,9 @@ function cleanUserLines(rawText, excludeSet){
     .filter(x => x && !excludeSet.has(x.toLowerCase()));
 }
 
-function formatOpsLines(rawText, compact=false){
+function formatOpsLines(rawText, compact=false, shiftIdx=getShiftIndex()){
   const excl = new Set([DEFAULT_DURING_TEXT.toLowerCase(), NO_OPS_TEXT.toLowerCase()]);
-  const lines = sortLinesChronological(cleanUserLines(rawText, excl));
+  const lines = sortLinesChronological(cleanUserLines(rawText, excl), shiftIdx);
   const sep = compact ? "\n" : "\n\n";
   const out = [];
   if(!lines.length){
@@ -1070,9 +1070,9 @@ function formatOpsLines(rawText, compact=false){
   return out.join(sep);
 }
 
-function formatJobLines(rawText, compact=false){
+function formatJobLines(rawText, compact=false, shiftIdx=getShiftIndex()){
   const excl = new Set([NO_JOB_TEXT.toLowerCase()]);
-  const lines = sortLinesChronological(cleanUserLines(rawText, excl));
+  const lines = sortLinesChronological(cleanUserLines(rawText, excl), shiftIdx);
   const sep = compact ? "\n" : "\n\n";
   if(!lines.length) return "- " + NO_JOB_TEXT;
   return lines.map(x => {
@@ -1081,9 +1081,9 @@ function formatJobLines(rawText, compact=false){
   }).join(sep);
 }
 
-function formatInShiftDefectLines(rawText, compact=false){
+function formatInShiftDefectLines(rawText, compact=false, shiftIdx=getShiftIndex()){
   const excl = new Set([NO_INSHIFT_DEFECT_TEXT.toLowerCase(), "không có."]);
-  const lines = sortLinesChronological(cleanUserLines(rawText, excl));
+  const lines = sortLinesChronological(cleanUserLines(rawText, excl), shiftIdx);
   const sep = compact ? "\n" : "\n\n";
   if(!lines.length) return "- " + NO_INSHIFT_DEFECT_TEXT;
   return lines.map(x => {
@@ -1120,8 +1120,9 @@ function formatPrevCombined(opsArr, jobsArr, defsArr, compact=false){
   const opsRaw = (Array.isArray(opsArr) ? opsArr : []).join("\n");
   const jobsRaw = (Array.isArray(jobsArr) ? jobsArr : []).join("\n");
   const defsRaw = (Array.isArray(defsArr) ? defsArr : []).join("\n");
+  const prevIdx = (getShiftIndex() + 2) % 3;
   const sep = compact ? "\n" : "\n\n";
-  return `3.1. Thao tác ca trước:${sep}${formatOpsLines(opsRaw, compact)}${sep}3.2. Công tác ca trước:${sep}${formatJobLines(jobsRaw, compact)}${sep}3.3. Khiếm khuyết ca trước:${sep}${formatInShiftDefectLines(defsRaw, compact)}`;
+  return `3.1. Thao tác ca trước:${sep}${formatOpsLines(opsRaw, compact, prevIdx)}${sep}3.2. Công tác ca trước:${sep}${formatJobLines(jobsRaw, compact, prevIdx)}${sep}3.3. Khiếm khuyết ca trước:${sep}${formatInShiftDefectLines(defsRaw, compact, prevIdx)}`;
 }
 
 function formatDuringCombined(compact=false){
