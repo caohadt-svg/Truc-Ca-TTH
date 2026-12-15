@@ -1492,7 +1492,7 @@ function phaseText(p, isGroup=false){
   const remainCyl = val(p,"remainingCylinder");
 
   let cwpStr = cwp.length ? `chạy bơm tuần hoàn ${cwp.map(x=>"CWP "+x).join(", ")}` : "Đang dừng";
-  let cwpDis = vals(p,"dis").filter(Boolean).join("/") || "";
+  let cwpDis = vals(p,"dis").map(x => x || "0").join("/");
   if(cwpDis && !cwpDis.toLowerCase().includes("mpa")) cwpDis += " MPa";
 
   let tempVals = vals(p,"temp").filter(Boolean).join("/") || "";
@@ -1619,7 +1619,7 @@ function phaseObjText(obj, isGroup=false){
   const remainCyl = str("remainingCylinder");
 
   const cwpStr = cwp.length ? `chạy bơm tuần hoàn ${cwp.map(x => "CWP " + x).join(", ")}` : "Đang dừng";
-  let cwpDis = nums("dis").filter(Boolean).join("/") || "";
+  let cwpDis = nums("dis").map(x => x || "0").join("/");
   if(cwpDis && !cwpDis.toLowerCase().includes("mpa")) cwpDis += " MPa";
 
   let tempVals = nums("temp").filter(Boolean).join("/") || "";
