@@ -286,6 +286,48 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 .zalo-item-text{min-height:38px!important;padding:6px 9px!important;font-size:14.5px!important}
 .zalo-badge{display:inline-block;font-size:11px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 6px;border-radius:6px;margin-top:4px}
 
+.seg-bar{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  background:#fff7ed;border:1.5px solid #fed7aa;border-radius:12px;padding:4px;margin-bottom:12px;
+}
+.seg-btn{
+  border:1.5px solid transparent;background:transparent;color:#64748b;
+  border-radius:9px;min-height:40px;padding:7px 6px;font-size:13.5px;font-weight:700;
+  transition:all .15s ease;text-align:center;
+}
+.seg-btn.active{
+  background:var(--orange-brand);color:#ffffff;
+  box-shadow:0 2px 5px rgba(234,88,12,0.28);
+}
+.seg-btn:disabled{opacity:.45;cursor:not-allowed}
+.during-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.during-fields.single{grid-template-columns:1fr}
+
+.admin-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.admin-row{
+  background:#ffffff;border:1.5px solid #e2e8f0;border-radius:10px;
+  padding:9px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.admin-row.past{opacity:.7;background:#f8fafc}
+.admin-row-body{flex:1;min-width:0}
+.admin-row-title{font-size:14.5px;font-weight:700;color:#1e293b;line-height:1.4;word-break:break-word}
+.admin-row-sub{font-size:12.5px;color:#64748b;margin-top:2px;font-weight:600}
+.badge-kip{
+  display:inline-block;background:#ffedd5;color:#c2410c;font-weight:800;
+  font-size:12px;padding:1px 7px;border-radius:6px;margin-right:6px;
+}
+.badge-admin{
+  display:inline-block;background:#dcfce7;color:#166534;font-weight:800;
+  font-size:11.5px;padding:1px 6px;border-radius:6px;margin-left:6px;
+}
+.admin-check-row{
+  display:flex;align-items:center;gap:8px;margin-top:10px;
+  font-size:14px;font-weight:700;color:#334155;cursor:pointer;
+}
+.admin-check-row input[type="checkbox"]{
+  width:18px;height:18px;margin:0;-webkit-appearance:checkbox!important;appearance:checkbox!important;
+}
+
 #loginOverlay{
   position:fixed;inset:0;background:rgba(15,23,42,0.92);z-index:9999;
   display:flex;align-items:center;justify-content:center;padding:16px;
@@ -302,7 +344,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 
 @media(max-width:640px){
  .app{padding:6px 8px 70px}
- .grid2,.grid3{grid-template-columns:1fr}
+ .grid2,.grid3,.during-fields{grid-template-columns:1fr}
  .grid4{gap:4px}
  .cwp-row{gap:4px}
  .choice-cwp{font-size:12px;padding:7px 1px}
@@ -358,7 +400,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     <button class="tab" type="button" data-tab="during">Trong ca</button>
     <button class="tab" type="button" data-tab="handover">Giao ca</button>
     <button class="tab" type="button" data-tab="report">Báo cáo</button>
-    <button class="tab" type="button" data-tab="zalo">Zalo</button>
+    <button class="tab hidden" type="button" data-tab="admin" id="tabAdminBtn">Quản trị</button>
   </div>
 
   <!-- TAB 1: NHẬN CA -->
@@ -428,24 +470,29 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
         <span id="writerText">Đang xác thực kíp trực…</span>
         <button class="btn sm hidden" type="button" id="btnClaim">Nhận quyền ghi</button>
       </div>
-      <div class="grid3">
-        <div><label class="field">Khu vực / Hệ thống</label><select id="jobArea"></select></div>
-        <div><label class="field">Phân loại công tác</label><select id="jobType"></select></div>
-        <div><label class="field">Nhóm báo cáo</label>
-          <select id="jobGroup">
-            <option value="ops" selected>Thao tác</option>
-            <option value="job">Công tác</option>
-            <option value="defect">Khiếm khuyết trong ca</option>
-          </select>
+      <div class="seg-bar" id="jobGroupBar" role="tablist">
+        <button class="seg-btn active" type="button" data-job-group="ops">Thao tác</button>
+        <button class="seg-btn" type="button" data-job-group="job">Công tác</button>
+        <button class="seg-btn" type="button" data-job-group="defect">Khiếm khuyết</button>
+      </div>
+      <input type="hidden" id="jobGroup" value="ops">
+      <div class="during-fields single" id="duringFieldsGrid">
+        <div id="jobAreaWrap">
+          <label class="field" id="jobAreaLabel">Khu vực / Hệ thống</label>
+          <select id="jobArea"></select>
+        </div>
+        <div id="jobTypeWrap" class="hidden">
+          <label class="field">Phân loại công tác</label>
+          <select id="jobType"></select>
         </div>
       </div>
       <div class="metric">
         <label class="field">Nội dung (bắt buộc ghi giờ ở đầu mỗi dòng)</label>
-        <textarea id="jobText" class="job-input-compact" placeholder="Ví dụ:&#10;00h00 châm shock clo Kênh 2A&#10;00h20 chuyển kênh châm shock Clo từ 2A qua 2B"></textarea>
+        <textarea id="jobText" class="job-input-compact" placeholder="Ví dụ:&#10;00h00 Châm shock clo Kênh 2A&#10;00h20 Chuyển kênh châm shock Clo từ 2A qua 2B"></textarea>
       </div>
       <div id="editBanner" class="edit-banner hidden"></div>
       <div class="job-actions">
-        <button class="btn primary" type="button" id="btnJobSave">Ghi vào sổ công tác</button>
+        <button class="btn primary" type="button" id="btnJobSave">Ghi vào sổ nhật ký</button>
         <button class="btn hidden" type="button" id="btnCancelEdit">Hủy sửa</button>
       </div>
       <div id="jobStatus" class="status" aria-live="polite"></div>
@@ -536,51 +583,122 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     </div>
   </section>
 
-  <!-- TAB 7: DÁN TIN ZALO (CÓ MẬT KHẨU RIÊNG) -->
-  <section data-page="zalo" class="hidden">
-    <div class="card" id="zaloLockBox">
-      <div style="display:flex;gap:8px;align-items:center">
-        <input id="zaloPassInput" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu mở khóa...">
-        <button class="btn primary" type="button" id="btnUnlockZalo" style="white-space:nowrap;padding:8px 16px">Mở khóa</button>
-      </div>
-      <div id="zaloLockStatus" class="status" aria-live="polite"></div>
+  <!-- TAB 7: QUẢN TRỊ (CHỈ ADMIN) -->
+  <section data-page="admin" class="hidden">
+    <div class="seg-bar" id="adminSubBar">
+      <button class="seg-btn active" type="button" data-admin-sub="swap">Thế ca</button>
+      <button class="seg-btn" type="button" data-admin-sub="people">Nhân sự & PIN</button>
+      <button class="seg-btn" type="button" data-admin-sub="zalo">Dán Zalo</button>
     </div>
 
-    <div class="card hidden" id="zaloWorkBox">
-      <div class="card-head">
-        <button class="btn sm" type="button" id="btnLockZalo">Khóa tab</button>
-      </div>
-      <div class="grid3">
-        <div><label class="field">Ngày bắt đầu ca</label><input id="zaloDate" type="date"></div>
-        <div><label class="field">Kíp trực</label>
-          <select id="zaloKip">
-            <option value="A">Kíp A</option><option value="B">Kíp B</option>
-            <option value="C">Kíp C</option><option value="D">Kíp D</option>
-            <option value="E">Kíp E</option>
-          </select>
+    <!-- MỤC CON 1: THẾ CA -->
+    <div data-admin-panel="swap">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Thêm lịch thế ca</h2>
+          <button class="btn sm" type="button" id="btnReloadAdmin1">Tải lại</button>
         </div>
-        <div><label class="field">Loại ca</label>
-          <select id="zaloShift">
-            <option value="Sáng|07h00-15h00">Sáng · 07h00–15h00</option>
-            <option value="Chiều|15h00-23h00">Chiều · 15h00–23h00</option>
-            <option value="Khuya|23h00-07h00">Khuya · 23h00–07h00</option>
-          </select>
+        <p class="hint">Ngày tính theo ngày BẮT ĐẦU ca (Ca Khuya 23h–7h tính theo ngày bắt đầu). Ghi trực tiếp vào bảng thế ca tab Nhân sự.</p>
+        <div class="grid2">
+          <div><label class="field">Ngày bắt đầu ca</label><input id="swapDate" type="date"></div>
+          <div><label class="field">Loại ca</label>
+            <select id="swapShift">
+              <option value="0">Sáng · 07h00–15h00</option>
+              <option value="1">Chiều · 15h00–23h00</option>
+              <option value="2">Khuya · 23h00–07h00</option>
+            </select>
+          </div>
+          <div><label class="field">Người vắng</label><select id="swapAbsent"></select></div>
+          <div><label class="field">Người thế</label><select id="swapSub"></select></div>
         </div>
-      </div>
-      <div class="metric">
-        <label class="field">Nội dung</label>
-        <textarea id="zaloText" class="tall"></textarea>
+        <button class="btn primary" type="button" id="btnAddSwap" style="width:100%;margin-top:10px">Lưu lịch thế ca</button>
+        <div id="swapStatus" class="status" aria-live="polite"></div>
       </div>
 
-      <div id="zaloPreviewWrap" class="metric hidden">
-        <label class="field" id="zaloPreviewCount">Xem trước & chỉnh nhanh trước khi đẩy (0 dòng)</label>
-        <div id="zaloPreviewList" class="zalo-list"></div>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" id="swapListTitle">Lịch thế ca sắp tới</h2>
+          <button class="btn sm" type="button" id="btnTogglePastSwaps">Hiện cả lịch cũ</button>
+        </div>
+        <div id="swapList" class="admin-list"></div>
+      </div>
+    </div>
+
+    <!-- MỤC CON 2: NHÂN SỰ & PIN -->
+    <div data-admin-panel="people" class="hidden">
+      <div class="card hidden" id="personFormCard">
+        <h2 class="card-title" id="personFormTitle">Sửa thông tin nhân sự</h2>
+        <div class="grid3">
+          <div><label class="field">Họ và tên</label><input id="admPersonName" type="text" placeholder="Nhập họ tên"></div>
+          <div><label class="field">Kíp trực</label>
+            <select id="admPersonKip">
+              <option value="A">Kíp A</option><option value="B">Kíp B</option>
+              <option value="C">Kíp C</option><option value="D">Kíp D</option>
+              <option value="E">Kíp E</option>
+            </select>
+          </div>
+          <div><label class="field">Mã PIN đăng nhập</label><input id="admPersonPin" type="text" inputmode="numeric" placeholder="Tối thiểu 3 số" autocomplete="off"></div>
+        </div>
+        <label class="admin-check-row">
+          <input type="checkbox" id="admPersonIsAdmin">
+          <span>Cấp quyền Admin (quản trị &amp; ghi mọi ca)</span>
+        </label>
+        <div class="job-actions">
+          <button class="btn primary" type="button" id="btnSavePerson">Lưu nhân sự</button>
+          <button class="btn" type="button" id="btnCancelPerson">Đóng</button>
+        </div>
+        <div id="personStatus" class="status" aria-live="polite"></div>
       </div>
 
-      <div id="zaloStatus" class="status" aria-live="polite"></div>
-      <div style="margin-top:10px;display:flex;gap:8px">
-        <button class="btn success" type="button" id="btnPushZalo" style="flex:1">Đẩy lên Sheet</button>
-        <button class="btn" type="button" id="btnClearZalo">Xóa ô</button>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Danh sách nhân sự &amp; PIN</h2>
+          <span style="display:flex;gap:6px">
+            <button class="btn sm primary" type="button" id="btnNewPerson">+ Thêm</button>
+            <button class="btn sm" type="button" id="btnReloadAdmin2">Tải lại</button>
+          </span>
+        </div>
+        <p class="hint" id="peopleHint">Bấm Sửa trên từng người để đổi Kíp trực, mã PIN hoặc quyền Admin.</p>
+        <div id="peopleList" class="admin-list"></div>
+      </div>
+    </div>
+
+    <!-- MỤC CON 3: DÁN ZALO (MỞ THẲNG CHO ADMIN) -->
+    <div data-admin-panel="zalo" class="hidden">
+      <div class="card" id="zaloWorkBox">
+        <h2 class="card-title">Dán tin nhắn Zalo lên sổ Công Tác</h2>
+        <div class="grid3">
+          <div><label class="field">Ngày bắt đầu ca</label><input id="zaloDate" type="date"></div>
+          <div><label class="field">Kíp trực</label>
+            <select id="zaloKip">
+              <option value="A">Kíp A</option><option value="B">Kíp B</option>
+              <option value="C">Kíp C</option><option value="D">Kíp D</option>
+              <option value="E">Kíp E</option>
+            </select>
+          </div>
+          <div><label class="field">Loại ca</label>
+            <select id="zaloShift">
+              <option value="Sáng|07h00-15h00">Sáng · 07h00–15h00</option>
+              <option value="Chiều|15h00-23h00">Chiều · 15h00–23h00</option>
+              <option value="Khuya|23h00-07h00">Khuya · 23h00–07h00</option>
+            </select>
+          </div>
+        </div>
+        <div class="metric">
+          <label class="field">Nội dung</label>
+          <textarea id="zaloText" class="tall"></textarea>
+        </div>
+
+        <div id="zaloPreviewWrap" class="metric hidden">
+          <label class="field" id="zaloPreviewCount">Xem trước &amp; chỉnh nhanh trước khi đẩy (0 dòng)</label>
+          <div id="zaloPreviewList" class="zalo-list"></div>
+        </div>
+
+        <div id="zaloStatus" class="status" aria-live="polite"></div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn success" type="button" id="btnPushZalo" style="flex:1">Đẩy lên Sheet</button>
+          <button class="btn" type="button" id="btnClearZalo">Xóa ô</button>
+        </div>
       </div>
     </div>
   </section>
@@ -614,6 +732,19 @@ let roster = {
 const U = ["1A","1B","2A","2B"];
 const DEFAULT_DURING_TEXT = "VHV kiểm tra định kỳ thiết bị làm việc bình thường.";
 const SHIFT_ORDER = ["Sáng|07h00-15h00","Chiều|15h00-23h00","Khuya|23h00-07h00"];
+const DEFECT_SYSTEMS = [
+  "Hệ thống bơm tuần hoàn",
+  "Hệ thống Clo",
+  "Hệ thống nước hồi"
+];
+let catalogAreas = [];
+let catalogTypes = [];
+let adminPeople = [];
+let adminSwaps = [];
+let adminTodayIso = "";
+let adminLoaded = false;
+let adminShowPastSwaps = false;
+let editingPerson = null;
 
 let currentDefects = [];
 let curShiftEntries = [];
@@ -1000,6 +1131,23 @@ function syncRoster(force=false){
 }
 
 /* ====== PHÂN TÍCH GIỜ ĐẦU DÒNG & QUẢN LÝ THẺ TRONG CA ====== */
+function capitalizeFirst(s){
+  const t = String(s || "").trim();
+  return t ? (t.charAt(0).toUpperCase() + t.slice(1)) : "";
+}
+function capitalizeLineAfterTime(line){
+  const s = String(line || "").trim();
+  if(!s) return "";
+  const m = s.match(/^(\d{1,2}h\d{2})\s+(.*)$/i);
+  if(m) return m[1] + " " + capitalizeFirst(m[2]);
+  return capitalizeFirst(s);
+}
+function defectSystemName(area){
+  const s = String(area || "").normalize("NFC").trim().toLowerCase();
+  if(/clo|trung\s*h[oò]a|naoh/.test(s)) return DEFECT_SYSTEMS[1];
+  if(/hồi|bãi\s*xỉ|hcl|axit/.test(s)) return DEFECT_SYSTEMS[2];
+  return DEFECT_SYSTEMS[0];
+}
 function isOpsTypeName(t){
   const s = String(t || "").normalize("NFC").trim().toLowerCase();
   return s.startsWith("vận hành") || s.includes("thao tác");
@@ -1045,7 +1193,7 @@ function parseLeadingTimeLine(rawLine, lineNum){
   }
 
   rest = rest.replace(/^(?:phút|p|')(?=\s|$|[-–:.,;])/i, "");
-  const text = rest.replace(/^[\s\-–:.,;]+/, "").trim();
+  const text = capitalizeFirst(rest.replace(/^[\s\-–:.,;]+/, "").trim());
   const gio = String(hh).padStart(2, "0") + "h" + String(mm).padStart(2, "0");
   if(!text){
     return {
@@ -1055,6 +1203,26 @@ function parseLeadingTimeLine(rawLine, lineNum){
   }
 
   return { ok: true, hh, mm, gio, text };
+}
+
+const SHIFT_START_HOURS = [7, 15, 23];
+const SHIFT_GRACE_MIN = 45;
+const SHIFT_SHORT_NAMES = ["Sáng", "Chiều", "Khuya"];
+
+function validateTimeInShift(caIdx, hh, mm, gio, lineNum){
+  const startMin = (SHIFT_START_HOURS[caIdx] ?? 7) * 60;
+  const minKey = startMin - SHIFT_GRACE_MIN;
+  const maxKey = startMin + 8 * 60 + SHIFT_GRACE_MIN;
+  const isAfterMid = (caIdx === 2 && hh < 12);
+  const entryKey = (isAfterMid ? 1440 : 0) + hh * 60 + mm;
+  if(entryKey < minKey || entryKey > maxKey){
+    const fmt = k => {
+      const m = ((k % 1440) + 1440) % 1440;
+      return String(Math.floor(m / 60)).padStart(2, "0") + "h" + String(m % 60).padStart(2, "0");
+    };
+    return `Dòng ${lineNum}: mốc ${gio} không nằm trong Ca ${SHIFT_SHORT_NAMES[caIdx] || ""} (cho phép ${fmt(minKey)}–${fmt(maxKey)}). Kiểm tra lại giờ 24h.`;
+  }
+  return "";
 }
 
 function lineSortMinutes(line, shiftIdx = getShiftIndex()){
@@ -1103,10 +1271,7 @@ function formatOpsLines(rawText, compact=false, shiftIdx=getShiftIndex()){
   if(!lines.length){
     out.push("- " + NO_OPS_TEXT);
   } else {
-    lines.forEach(x => {
-      const cap = /^\d{1,2}h\d{2}/.test(x) ? x : (x.charAt(0).toUpperCase() + x.slice(1));
-      out.push("- " + cap);
-    });
+    lines.forEach(x => out.push("- " + capitalizeLineAfterTime(x)));
   }
   out.push("- " + DEFAULT_DURING_TEXT);
   return out.join(sep);
@@ -1117,10 +1282,7 @@ function formatJobLines(rawText, compact=false, shiftIdx=getShiftIndex()){
   const lines = sortLinesChronological(cleanUserLines(rawText, excl), shiftIdx);
   const sep = compact ? "\n" : "\n\n";
   if(!lines.length) return "- " + NO_JOB_TEXT;
-  return lines.map(x => {
-    const cap = /^\d{1,2}h\d{2}/.test(x) ? x : (x.charAt(0).toUpperCase() + x.slice(1));
-    return "- " + cap;
-  }).join(sep);
+  return lines.map(x => "- " + capitalizeLineAfterTime(x)).join(sep);
 }
 
 function formatInShiftDefectLines(rawText, compact=false, shiftIdx=getShiftIndex()){
@@ -1128,10 +1290,7 @@ function formatInShiftDefectLines(rawText, compact=false, shiftIdx=getShiftIndex
   const lines = sortLinesChronological(cleanUserLines(rawText, excl), shiftIdx);
   const sep = compact ? "\n" : "\n\n";
   if(!lines.length) return "- " + NO_INSHIFT_DEFECT_TEXT;
-  return lines.map(x => {
-    const cap = /^\d{1,2}h\d{2}/.test(x) ? x : (x.charAt(0).toUpperCase() + x.slice(1));
-    return "- " + cap;
-  }).join(sep);
+  return lines.map(x => "- " + capitalizeLineAfterTime(x)).join(sep);
 }
 
 function getOpsEntries(){
@@ -1197,7 +1356,7 @@ function renderEntryCardList(container, entries, emptyText, includeRoutine){
         : "";
       parts.push(`<div class="entry-card${isEditing ? " is-editing" : ""}">
         <div class="entry-body">
-          <div class="entry-top">${timeBadge}<span class="entry-text">${escapeHtml(e.text)}</span></div>
+          <div class="entry-top">${timeBadge}<span class="entry-text">${escapeHtml(capitalizeFirst(e.text))}</span></div>
           ${metaParts.length ? `<div class="entry-meta">${escapeHtml(metaParts.join(" · "))}</div>` : ""}
         </div>
         ${actionsHtml}
@@ -1677,7 +1836,7 @@ function buildGroupReport(){
   const issuesSec4=formatDefects(currentDefects, "sec4", true);
   const staff=$("#staff").value.trim();
 
-  return `Báo cáo TC, TKLM, MT: Tình hình thiết bị vận hành HV Trạm tuần hoàn, clo - Trạm nước lắng , hồi (Kíp ${$("#kip").value}) đầu ca ${shiftName} ngày ${vnDate($("#workDate").value)} (từ ${shiftHour}) như sau:
+  return `Báo cáo TC, TKLM, MT: Tình hình thiết bị vận hành HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${$("#kip").value}) đầu ca ${shiftName} ngày ${vnDate($("#workDate").value)} (từ ${shiftHour}) như sau:
 I. Nhận ca:
 1. Nhân sự: ${staff}
 2. Tình trạng thiết bị đầu ca:
@@ -1730,7 +1889,7 @@ async function copyText(text, msg){
 
 function confirmCopy(){
   const b = session.boot;
-  if(b && !b.eligible) return confirm("Bạn không thuộc ca này. Vẫn chép báo cáo?");
+  if(b && !b.eligible && !(b.person && b.person.isAdmin)) return confirm("Bạn không thuộc ca này. Vẫn chép báo cáo?");
   return true;
 }
 
@@ -1985,9 +2144,10 @@ function useCachedLists(){
   try{
     const c = JSON.parse(localStorage.getItem(LISTS_KEY) || "null");
     if(c){
-      fillSelect($("#jobArea"), c.khuVuc);
-      fillSelect($("#jobType"), c.phanLoai);
+      if(Array.isArray(c.khuVuc)) catalogAreas = c.khuVuc.slice();
+      if(Array.isArray(c.phanLoai)) catalogTypes = c.phanLoai.slice();
       if(c.roster) roster = c.roster;
+      if(typeof refreshDuringFormFields === "function") refreshDuringFormFields();
       return true;
     }
   }catch(e){}
@@ -1995,9 +2155,10 @@ function useCachedLists(){
 }
 
 function applyLists(b){
-  if(b.khuVuc) fillSelect($("#jobArea"), b.khuVuc);
-  if(b.phanLoai) fillSelect($("#jobType"), b.phanLoai);
+  if(Array.isArray(b.khuVuc) && b.khuVuc.length) catalogAreas = b.khuVuc.slice();
+  if(Array.isArray(b.phanLoai) && b.phanLoai.length) catalogTypes = b.phanLoai.slice();
   if(b.roster && Object.keys(b.roster).length) roster = b.roster;
+  if(typeof refreshDuringFormFields === "function") refreshDuringFormFields();
   if(typeof renderZaloPreview === "function" && zaloDraftRows.length) renderZaloPreview();
 }
 
@@ -2081,7 +2242,7 @@ function editState(){
 function applyEditLock(){
   const st = editState();
   $$("input, select, textarea").forEach(el => {
-    if(el.closest && (el.closest('[data-page="zalo"]') || el.closest('[data-hist-box]'))) return;
+    if(el.closest && (el.closest('[data-page="admin"]') || el.closest('[data-hist-box]'))) return;
     if(el.hasAttribute("data-hardlock")){
       el.disabled = true;
       return;
@@ -2182,7 +2343,7 @@ async function refreshState(){
     if(draftIsCurrentShift(session.boot)) syncStaffFromServer(session.boot);
     box.textContent = `Máy chủ: ${b.now} · ${b.ctx.caLabel} · Kíp ${b.ctx.kip} đang trực`;
     box.classList.remove("err");
-    $("#btnSwitchUser").classList.toggle("hidden", !(session.boot.person && session.boot.person.isAdmin));
+    syncAdminVisibility(session.boot.person);
     updateWriterUI(session.boot);
   }catch(e){
     if(handleApiError(e)) return;
@@ -2413,70 +2574,96 @@ async function ensurePrevShiftLoaded(){
   }
 }
 
-/* ====== ĐỒNG BỘ PHÂN LOẠI <-> NHÓM BÁO CÁO & SỬA / XÓA THẺ ====== */
-function syncJobTypeForGroup(groupVal){
-  const typeSel = $("#jobType");
-  if(!typeSel || !typeSel.options.length) return;
-  const opts = [...typeSel.options].map(o => o.value);
-  if(groupVal === "ops"){
-    const opsOpt = opts.find(isOpsTypeName);
-    if(opsOpt) typeSel.value = opsOpt;
-  } else if(groupVal === "job"){
-    if(isOpsTypeName(typeSel.value)){
-      const jobOpt = opts.find(x => !isOpsTypeName(x));
-      if(jobOpt) typeSel.value = jobOpt;
-    }
-  }
+/* ====== NHÓM BÁO CÁO 3 NÚT NGANG & SỬA / XÓA THẺ TRONG CA ====== */
+function getOpsDefaultType(){
+  return catalogTypes.find(isOpsTypeName) || "Vận hành / Chuyển đổi";
+}
+function getJobOnlyTypes(){
+  const nonOps = catalogTypes.filter(x => !isOpsTypeName(x));
+  return nonOps.length ? nonOps : catalogTypes.slice();
 }
 
-$("#jobType").addEventListener("change", () => {
-  const grp = $("#jobGroup");
-  if(grp.value === "defect") return;
-  grp.value = isOpsTypeName($("#jobType").value) ? "ops" : "job";
-});
+function refreshDuringFormFields(preferArea, preferType){
+  const grp = $("#jobGroup").value || "ops";
+  const areaSel = $("#jobArea");
+  const typeSel = $("#jobType");
+  const typeWrap = $("#jobTypeWrap");
+  const grid = $("#duringFieldsGrid");
+  const areaLabel = $("#jobAreaLabel");
 
-$("#jobGroup").addEventListener("change", () => {
-  syncJobTypeForGroup($("#jobGroup").value);
+  const keepArea = preferArea !== undefined ? preferArea : areaSel.value;
+  const keepType = preferType !== undefined ? preferType : typeSel.value;
+
+  if(grp === "defect"){
+    areaLabel.textContent = "Hệ thống";
+    fillSelect(areaSel, DEFECT_SYSTEMS);
+    const mapped = keepArea ? defectSystemName(keepArea) : DEFECT_SYSTEMS[0];
+    if(DEFECT_SYSTEMS.includes(mapped)) areaSel.value = mapped;
+    typeWrap.classList.add("hidden");
+    grid.classList.add("single");
+  } else if(grp === "job"){
+    areaLabel.textContent = "Khu vực / Hệ thống";
+    const areas = catalogAreas.length ? catalogAreas : DEFAULT_ZALO_AREAS;
+    fillSelect(areaSel, areas);
+    if(keepArea && areas.includes(keepArea)) areaSel.value = keepArea;
+
+    const jobTypes = getJobOnlyTypes();
+    fillSelect(typeSel, jobTypes);
+    if(keepType && jobTypes.includes(keepType)) typeSel.value = keepType;
+    typeWrap.classList.remove("hidden");
+    grid.classList.remove("single");
+  } else {
+    areaLabel.textContent = "Khu vực / Hệ thống";
+    const areas = catalogAreas.length ? catalogAreas : DEFAULT_ZALO_AREAS;
+    fillSelect(areaSel, areas);
+    if(keepArea && areas.includes(keepArea)) areaSel.value = keepArea;
+    typeWrap.classList.add("hidden");
+    grid.classList.add("single");
+  }
+
+  $$("#jobGroupBar [data-job-group]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.jobGroup === grp);
+  });
+}
+
+function setJobGroupMode(groupVal, preferArea, preferType){
+  const val = (groupVal === "job" || groupVal === "defect") ? groupVal : "ops";
+  $("#jobGroup").value = val;
+  refreshDuringFormFields(preferArea, preferType);
+}
+
+$("#jobGroupBar").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-job-group]");
+  if(!btn || btn.disabled) return;
+  setJobGroupMode(btn.dataset.jobGroup);
 });
 
 function syncJobGroupLockForEdit(){
-  const grp = $("#jobGroup");
-  if(!grp) return;
-  const optOps = grp.querySelector('option[value="ops"]');
-  const optJob = grp.querySelector('option[value="job"]');
-  const optDef = grp.querySelector('option[value="defect"]');
-  if(!editingEntry){
-    if(optOps) optOps.disabled = false;
-    if(optJob) optJob.disabled = false;
-    if(optDef) optDef.disabled = false;
-    return;
-  }
-  const isDef = editingEntry.sheet === "defect";
-  if(optOps) optOps.disabled = isDef;
-  if(optJob) optJob.disabled = isDef;
-  if(optDef) optDef.disabled = !isDef;
+  const canEdit = editState().ok;
+  $$("#jobGroupBar [data-job-group]").forEach(btn => {
+    if(!canEdit){
+      btn.disabled = true;
+      return;
+    }
+    if(!editingEntry){
+      btn.disabled = false;
+      return;
+    }
+    const isDef = editingEntry.sheet === "defect";
+    const g = btn.dataset.jobGroup;
+    btn.disabled = isDef ? (g !== "defect") : (g === "defect");
+  });
 }
 
 function enterEditMode(entry){
   if(!entry || !editState().ok) return;
   editingEntry = entry;
-  const areaSel = $("#jobArea");
-  if(entry.area && [...areaSel.options].some(o => o.value === entry.area)){
-    areaSel.value = entry.area;
-  }
-  const grpSel = $("#jobGroup");
-  grpSel.value = entry.sheet === "defect" ? "defect" : (entry.group === "ops" ? "ops" : "job");
-  if(entry.sheet === "log" && entry.type){
-    const typeSel = $("#jobType");
-    if([...typeSel.options].some(o => o.value === entry.type)){
-      typeSel.value = entry.type;
-    }
-  } else {
-    syncJobTypeForGroup(grpSel.value);
-  }
+  const grp = entry.sheet === "defect" ? "defect" : (entry.group === "ops" ? "ops" : "job");
+  const areaVal = entry.sheet === "defect" ? defectSystemName(entry.area) : entry.area;
+  setJobGroupMode(grp, areaVal, entry.type);
   syncJobGroupLockForEdit();
 
-  $("#jobText").value = (entry.gio ? entry.gio + " " : "") + (entry.text || "");
+  $("#jobText").value = (entry.gio ? entry.gio + " " : "") + capitalizeFirst(entry.text || "");
   $("#btnJobSave").textContent = "Cập nhật dòng này";
   $("#btnCancelEdit").classList.remove("hidden");
   $("#editBanner").textContent = `Đang sửa dòng ${entry.gio || ""} — chỉnh giờ hoặc nội dung rồi bấm "Cập nhật dòng này".`;
@@ -2490,16 +2677,15 @@ function enterEditMode(entry){
 
 function exitEditMode(clearText = true){
   editingEntry = null;
-  syncJobGroupLockForEdit();
-  $("#btnJobSave").textContent = "Ghi vào sổ công tác";
+  $("#btnJobSave").textContent = "Ghi vào sổ nhật ký";
   $("#btnCancelEdit").classList.add("hidden");
   $("#editBanner").classList.add("hidden");
   if(clearText){
     $("#jobText").value = "";
-    $("#jobGroup").value = "ops";
-    syncJobTypeForGroup("ops");
+    setJobGroupMode("ops");
     saveDraft();
   }
+  syncJobGroupLockForEdit();
   renderDuringLists();
 }
 
@@ -2524,7 +2710,7 @@ function findEntryByMeta(sheet, row, sig){
 
 async function handleDeleteEntry(entry){
   if(!entry || !editState().ok) return;
-  const label = ((entry.gio ? entry.gio + " " : "") + (entry.text || "")).trim();
+  const label = ((entry.gio ? entry.gio + " " : "") + capitalizeFirst(entry.text || "")).trim();
   if(!confirm(`Xóa dòng "${label}" khỏi Google Sheets?`)) return;
 
   const st = $("#jobStatus");
@@ -2590,6 +2776,9 @@ $("#btnJobSave").addEventListener("click", async () => {
     return;
   }
 
+  const shiftIdxNow = (session.boot && session.boot.ctx && typeof session.boot.ctx.caIndex === "number")
+    ? session.boot.ctx.caIndex
+    : getShiftIndex();
   const parsedLines = [];
   for(let i = 0; i < rawLines.length; i++){
     const res = parseLeadingTimeLine(rawLines[i], i + 1);
@@ -2598,10 +2787,18 @@ $("#btnJobSave").addEventListener("click", async () => {
       st.classList.add("err");
       return;
     }
+    const rangeErr = validateTimeInShift(shiftIdxNow, res.hh, res.mm, res.gio, i + 1);
+    if(rangeErr){
+      st.textContent = rangeErr;
+      st.classList.add("err");
+      return;
+    }
     parsedLines.push(res);
   }
 
   const normalizedText = parsedLines.map(x => `${x.gio} ${x.text}`).join("\n");
+  const chosenArea = $("#jobArea").value;
+  const chosenType = groupVal === "ops" ? getOpsDefaultType() : (groupVal === "job" ? $("#jobType").value : "");
   const btn = $("#btnJobSave");
   btn.disabled = true;
 
@@ -2612,8 +2809,8 @@ $("#btnJobSave").addEventListener("click", async () => {
         sheet: editingEntry.sheet,
         row: editingEntry.row,
         origSig: editingEntry.sig,
-        area: $("#jobArea").value,
-        type: $("#jobType").value,
+        area: chosenArea,
+        type: chosenType,
         group: groupVal,
         text: normalizedText
       });
@@ -2640,8 +2837,8 @@ $("#btnJobSave").addEventListener("click", async () => {
   }
 
   const payload = {
-    area: $("#jobArea").value,
-    type: $("#jobType").value,
+    area: chosenArea,
+    type: chosenType,
     group: groupVal,
     text: normalizedText
   };
@@ -2661,8 +2858,6 @@ $("#btnJobSave").addEventListener("click", async () => {
     renderDuringLists();
 
     $("#jobText").value = "";
-    $("#jobGroup").value = "ops";
-    syncJobTypeForGroup("ops");
     pendingSig = "";
     pendingReqId = "";
     if(session.boot){ session.boot.writer = session.boot.person.ten; }
@@ -2739,13 +2934,30 @@ function showLogin(msg){
   appPin.value = "";
   setTimeout(() => appPin.focus(), 200);
 }
+function syncAdminVisibility(person){
+  const isLoggedIn = !!(person && person.ten);
+  const isAdmin = !!(person && person.isAdmin);
+  $("#btnSwitchUser").classList.toggle("hidden", !isLoggedIn);
+  const admBtn = $("#tabAdminBtn");
+  if(admBtn) admBtn.classList.toggle("hidden", !isAdmin);
+  if(!isAdmin){
+    adminPeople = [];
+    adminSwaps = [];
+    adminLoaded = false;
+    const admPage = document.querySelector('[data-page="admin"]');
+    if(admPage && !admPage.classList.contains("hidden")){
+      switchTab("general");
+    }
+  }
+}
+
 function logout(msg){
   session.pin = "";
   setBoot(null, true);
   localStorage.removeItem(PIN_KEY);
   localStorage.removeItem(USER_KEY);
   $("#whoami").textContent = "Chưa đăng nhập";
-  $("#btnSwitchUser").classList.add("hidden");
+  syncAdminVisibility(null);
   resetHistoricalMailView();
   updateWriterUI(null);
   showLogin(msg);
@@ -2814,12 +3026,11 @@ function resetForm(){
   curShiftDefects = [];
   editingEntry = null;
   syncJobGroupLockForEdit();
-  $("#btnJobSave").textContent = "Ghi vào sổ công tác";
+  $("#btnJobSave").textContent = "Ghi vào sổ nhật ký";
   $("#btnCancelEdit").classList.add("hidden");
   $("#editBanner").classList.add("hidden");
   $("#jobText").value = "";
-  $("#jobGroup").value = "ops";
-  syncJobTypeForGroup("ops");
+  setJobGroupMode("ops");
   $("#jobStatus").textContent = "";
   $("#status").textContent = "";
   finalizedTime = "";
@@ -2889,8 +3100,8 @@ function syncStaffFromServer(b){
 function applyBoot(b, init){
   setBoot(b, true);
   cacheUser(b.person);
-  $("#whoami").textContent = `${b.person.ten} · Kíp ${b.person.kip}`;
-  $("#btnSwitchUser").classList.toggle("hidden", !(b.person && b.person.isAdmin));
+  $("#whoami").textContent = `${b.person.ten} · Kíp ${b.person.kip}${b.person.isAdmin ? " (Admin)" : ""}`;
+  syncAdminVisibility(b.person);
   if(b.person && b.person.isAdmin){
     $("#histPermHint").textContent = "Dùng khi cần xuất lại BC Mail ca cũ. Tài khoản Admin có thể truy xuất mọi ca. Không ảnh hưởng dữ liệu ca hiện tại.";
   } else {
@@ -2902,7 +3113,7 @@ function applyBoot(b, init){
   }
   applyLists(b);
   cacheLists(b);
-  syncJobTypeForGroup($("#jobGroup").value);
+  refreshDuringFormFields();
   updateWriterUI(b);
   const box = $("#serverShift");
   box.textContent = `Máy chủ: ${b.now} · ${b.ctx.caLabel} · Kíp ${b.ctx.kip} đang trực`;
@@ -2956,8 +3167,8 @@ async function startup(){
   useCachedLists();
   const cachedUser = getCachedUser();
   if(cachedUser && cachedUser.ten){
-    $("#whoami").textContent = `${cachedUser.ten}${cachedUser.kip ? " · Kíp " + cachedUser.kip : ""} · Đang đồng bộ…`;
-    $("#btnSwitchUser").classList.toggle("hidden", !cachedUser.isAdmin);
+    $("#whoami").textContent = `${cachedUser.ten}${cachedUser.kip ? " · Kíp " + cachedUser.kip : ""}${cachedUser.isAdmin ? " (Admin)" : ""} · Đang đồng bộ…`;
+    syncAdminVisibility(cachedUser);
   } else {
     $("#whoami").textContent = "Đang xác thực kíp trực…";
   }
@@ -2980,8 +3191,7 @@ async function startup(){
   }
 }
 
-/* ====== TAB DÁN ZALO: MẬT KHẨU RIÊNG + XEM TRƯỚC & CHỈNH NHANH ====== */
-const ZALO_PASS_KEY = "qt_zalo_pass_v1";
+/* ====== TAB QUẢN TRỊ (CHỈ ADMIN): THẾ CA, NHÂN SỰ & PIN, DÁN ZALO ====== */
 const DEFAULT_ZALO_AREAS = [
   "Bơm tuần hoàn CWP",
   "Trạm dầu & CNRV",
@@ -3070,53 +3280,275 @@ function guessZaloCategory(text, group){
   return "";
 }
 
-function getStoredZaloPass(){
-  try{ return localStorage.getItem(ZALO_PASS_KEY) || ""; }catch(e){ return ""; }
+/* --- Chuyển mục con trong tab Quản trị --- */
+function switchAdminSub(sub){
+  $$("#adminSubBar [data-admin-sub]").forEach(b => b.classList.toggle("active", b.dataset.adminSub === sub));
+  $$("[data-admin-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.adminPanel !== sub));
+  if((sub === "swap" || sub === "people") && !adminLoaded){
+    loadAdminData(false);
+  }
 }
-function setZaloUnlockedUI(unlocked){
-  $("#zaloLockBox").classList.toggle("hidden", unlocked);
-  $("#zaloWorkBox").classList.toggle("hidden", !unlocked);
+$("#adminSubBar").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-admin-sub]");
+  if(!btn) return;
+  switchAdminSub(btn.dataset.adminSub);
+});
+
+/* --- Quản lý Thế ca & Nhân sự --- */
+function fillSwapPeopleDropdowns(){
+  const absSel = $("#swapAbsent");
+  const subSel = $("#swapSub");
+  const keepAbs = absSel.value;
+  const keepSub = subSel.value;
+  const sorted = adminPeople.slice().sort((a, b) => a.kip.localeCompare(b.kip) || a.ten.localeCompare(b.ten, "vi"));
+
+  absSel.innerHTML = "";
+  sorted.forEach(p => absSel.add(new Option(`${p.ten} (Kíp ${p.kip})`, p.ten)));
+  if(sorted.some(p => p.ten === keepAbs)) absSel.value = keepAbs;
+
+  const chosenAbs = absSel.value;
+  subSel.innerHTML = "";
+  sorted.filter(p => p.ten !== chosenAbs).forEach(p => subSel.add(new Option(`${p.ten} (Kíp ${p.kip})`, p.ten)));
+  if(keepSub && keepSub !== chosenAbs && [...subSel.options].some(o => o.value === keepSub)){
+    subSel.value = keepSub;
+  }
 }
 
-$("#btnUnlockZalo").addEventListener("click", async () => {
-  const inp = $("#zaloPassInput");
-  const st = $("#zaloLockStatus");
-  const btn = $("#btnUnlockZalo");
-  const pass = inp.value.trim();
+$("#swapAbsent").addEventListener("change", fillSwapPeopleDropdowns);
+
+function renderSwapList(){
+  const listEl = $("#swapList");
+  const titleEl = $("#swapListTitle");
+  const toggleBtn = $("#btnTogglePastSwaps");
+  const today = adminTodayIso || todayISO();
+
+  const shown = adminShowPastSwaps
+    ? adminSwaps.slice()
+    : adminSwaps.filter(s => s.ngay >= today);
+
+  titleEl.textContent = adminShowPastSwaps
+    ? `Tất cả lịch thế ca (${shown.length})`
+    : `Lịch thế ca sắp tới (${shown.length})`;
+  toggleBtn.textContent = adminShowPastSwaps ? "Chỉ hiện sắp tới" : "Hiện cả lịch cũ";
+
+  if(!shown.length){
+    listEl.innerHTML = `<div class="entry-empty">${adminShowPastSwaps ? "Chưa có lịch thế ca nào." : "Không có lịch thế ca nào từ hôm nay trở đi."}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = shown.map(s => {
+    const isPast = s.ngay < today;
+    return `<div class="admin-row${isPast ? " past" : ""}">
+      <div class="admin-row-body">
+        <div class="admin-row-title"><span class="badge-kip">${escapeHtml(vnDate(s.ngay))} · Ca ${escapeHtml(s.caName)}</span></div>
+        <div class="admin-row-sub">Vắng: ${escapeHtml(s.vang)} → Thế: <strong>${escapeHtml(s.the)}</strong></div>
+      </div>
+      <button type="button" class="entry-btn del" data-del-swap="${escapeAttr(s.sig)}">Xóa</button>
+    </div>`;
+  }).join("");
+}
+
+function renderPeopleList(){
+  const listEl = $("#peopleList");
+  const sorted = adminPeople.slice().sort((a, b) => a.kip.localeCompare(b.kip) || a.row - b.row);
+  if(!sorted.length){
+    listEl.innerHTML = `<div class="entry-empty">Chưa tải được danh sách nhân sự.</div>`;
+    return;
+  }
+  listEl.innerHTML = sorted.map(p => {
+    const admTag = p.isAdmin ? `<span class="badge-admin">Admin</span>` : "";
+    const pinTxt = p.pin ? `PIN: ${escapeHtml(p.pin)}` : "Chưa đặt PIN";
+    return `<div class="admin-row">
+      <div class="admin-row-body">
+        <div class="admin-row-title"><span class="badge-kip">Kíp ${escapeHtml(p.kip)}</span>${escapeHtml(p.ten)}${admTag}</div>
+        <div class="admin-row-sub">${pinTxt}</div>
+      </div>
+      <button type="button" class="entry-btn edit" data-edit-person="${p.row}">Sửa</button>
+    </div>`;
+  }).join("");
+}
+
+function applyAdminPayload(d){
+  if(Array.isArray(d.people)) adminPeople = d.people;
+  if(Array.isArray(d.swaps)) adminSwaps = d.swaps;
+  if(d.todayIso) adminTodayIso = d.todayIso;
+  adminLoaded = true;
+  fillSwapPeopleDropdowns();
+  renderSwapList();
+  renderPeopleList();
+
+  if(d.roster && Object.keys(d.roster).length) roster = d.roster;
+  if(session.boot && draftIsCurrentShift(session.boot)){
+    if(Array.isArray(d.curStaff)){
+      session.boot.staff = d.curStaff;
+      if(session.fullBoot) session.fullBoot.staff = d.curStaff;
+    }
+    if(d.next){
+      session.boot.next = d.next;
+      if(session.fullBoot) session.fullBoot.next = d.next;
+    }
+    syncStaffFromServer(session.boot);
+  }
+}
+
+async function loadAdminData(forceMsg = true){
+  const stSwap = $("#swapStatus");
+  const hintPpl = $("#peopleHint");
+  if(forceMsg){
+    stSwap.classList.remove("err");
+    stSwap.textContent = "Đang tải dữ liệu quản trị…";
+    hintPpl.textContent = "Đang tải danh sách nhân sự…";
+  }
+  try{
+    const d = await api("apiAdminData", {});
+    applyAdminPayload(d);
+    if(forceMsg) stSwap.textContent = "Đã cập nhật dữ liệu mới nhất.";
+    hintPpl.textContent = `Hiện có ${adminPeople.length} nhân sự. Bấm Sửa trên từng người để đổi Kíp, mã PIN hoặc quyền Admin.`;
+  }catch(e){
+    if(handleApiError(e)) return;
+    stSwap.textContent = "Chưa tải được: " + cleanErr(e);
+    stSwap.classList.add("err");
+    hintPpl.textContent = "Chưa tải được danh sách nhân sự: " + cleanErr(e);
+  }
+}
+
+$("#btnReloadAdmin1").addEventListener("click", () => loadAdminData(true));
+$("#btnReloadAdmin2").addEventListener("click", () => loadAdminData(true));
+
+$("#btnTogglePastSwaps").addEventListener("click", () => {
+  adminShowPastSwaps = !adminShowPastSwaps;
+  renderSwapList();
+});
+
+$("#btnAddSwap").addEventListener("click", async () => {
+  const st = $("#swapStatus");
+  const btn = $("#btnAddSwap");
+  const ngay = $("#swapDate").value;
+  const caIndex = Number($("#swapShift").value);
+  const vang = $("#swapAbsent").value;
+  const the = $("#swapSub").value;
   st.classList.remove("err");
-  if(!pass){
-    st.textContent = "Vui lòng nhập mật khẩu.";
+
+  if(!ngay || !vang || !the){
+    st.textContent = "Vui lòng chọn đầy đủ Ngày, Người vắng và Người thế.";
     st.classList.add("err");
     return;
   }
   btn.disabled = true;
-  st.textContent = "Đang kiểm tra mật khẩu…";
+  st.textContent = "Đang lưu lịch thế ca…";
   try{
-    await api("verifyZaloPass", { pass });
-    try{ localStorage.setItem(ZALO_PASS_KEY, pass); }catch(e){}
-    inp.value = "";
-    st.textContent = "";
-    setZaloUnlockedUI(true);
+    const d = await api("apiAdminAddSwap", { ngay, caIndex, vang, the });
+    applyAdminPayload(d);
+    st.textContent = `Đã lưu lịch thế ca ngày ${vnDate(ngay)}: ${the} thế cho ${vang}.`;
   }catch(e){
-    st.textContent = cleanErr(e) || "Không mở khóa được.";
+    if(handleApiError(e)) return;
+    st.textContent = cleanErr(e);
     st.classList.add("err");
   }
   btn.disabled = false;
 });
 
-$("#zaloPassInput").addEventListener("keydown", (e) => {
-  if(e.key === "Enter"){
-    e.preventDefault();
-    $("#btnUnlockZalo").click();
+$("#swapList").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-del-swap]");
+  if(!btn) return;
+  const sig = btn.dataset.delSwap;
+  const item = adminSwaps.find(s => s.sig === sig);
+  const label = item ? `Ca ${item.caName} ngày ${vnDate(item.ngay)} (${item.the} thế ${item.vang})` : "dòng này";
+  if(!confirm(`Xóa lịch thế ca ${label}?`)) return;
+
+  const st = $("#swapStatus");
+  st.classList.remove("err");
+  st.textContent = "Đang xóa lịch thế ca…";
+  btn.disabled = true;
+  try{
+    const d = await api("apiAdminDeleteSwap", { sig });
+    applyAdminPayload(d);
+    st.textContent = `Đã xóa lịch thế ca ${label}.`;
+  }catch(e){
+    if(handleApiError(e)) return;
+    st.textContent = "Chưa xóa được: " + cleanErr(e);
+    st.classList.add("err");
+    btn.disabled = false;
   }
 });
 
-$("#btnLockZalo").addEventListener("click", () => {
-  try{ localStorage.removeItem(ZALO_PASS_KEY); }catch(e){}
-  $("#zaloLockStatus").textContent = "";
-  setZaloUnlockedUI(false);
+function openPersonForm(person){
+  editingPerson = person || null;
+  $("#personFormCard").classList.remove("hidden");
+  $("#personStatus").textContent = "";
+  $("#personStatus").classList.remove("err");
+  if(person){
+    $("#personFormTitle").textContent = `Sửa nhân sự: ${person.ten}`;
+    $("#admPersonName").value = person.ten;
+    $("#admPersonKip").value = person.kip;
+    $("#admPersonPin").value = person.pin || "";
+    $("#admPersonIsAdmin").checked = !!person.isAdmin;
+  } else {
+    $("#personFormTitle").textContent = "Thêm nhân sự mới";
+    $("#admPersonName").value = "";
+    $("#admPersonKip").value = "A";
+    $("#admPersonPin").value = "";
+    $("#admPersonIsAdmin").checked = false;
+  }
+  $("#personFormCard").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+$("#btnNewPerson").addEventListener("click", () => openPersonForm(null));
+$("#btnCancelPerson").addEventListener("click", () => {
+  editingPerson = null;
+  $("#personFormCard").classList.add("hidden");
 });
 
+$("#peopleList").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-edit-person]");
+  if(!btn) return;
+  const p = adminPeople.find(x => x.row === Number(btn.dataset.editPerson));
+  if(p) openPersonForm(p);
+});
+
+$("#btnSavePerson").addEventListener("click", async () => {
+  const st = $("#personStatus");
+  const btn = $("#btnSavePerson");
+  const ten = $("#admPersonName").value.trim();
+  const kip = $("#admPersonKip").value;
+  const pin = $("#admPersonPin").value.trim();
+  const isAdmin = $("#admPersonIsAdmin").checked;
+  st.classList.remove("err");
+
+  if(!ten){ st.textContent = "Chưa nhập họ tên."; st.classList.add("err"); return; }
+  if(!pin || pin.length < 3){ st.textContent = "Mã PIN phải có ít nhất 3 ký tự."; st.classList.add("err"); return; }
+
+  btn.disabled = true;
+  st.textContent = "Đang lưu vào tab Nhân sự…";
+  try{
+    const d = await api("apiAdminSavePerson", {
+      row: editingPerson ? editingPerson.row : 0,
+      origTen: editingPerson ? editingPerson.ten : "",
+      ten, kip, personPin: pin, isAdmin
+    });
+    if(d.selfPinChanged && d.newPin){
+      session.pin = d.newPin;
+      try{ localStorage.setItem(PIN_KEY, d.newPin); }catch(ex){}
+    }
+    if(d.selfUpdated && d.selfPerson){
+      if(session.boot) session.boot.person = d.selfPerson;
+      if(session.fullBoot) session.fullBoot.person = d.selfPerson;
+      cacheUser(d.selfPerson);
+      $("#whoami").textContent = `${d.selfPerson.ten} · Kíp ${d.selfPerson.kip}${d.selfPerson.isAdmin ? " (Admin)" : ""}`;
+    }
+    applyAdminPayload(d);
+    editingPerson = null;
+    $("#personFormCard").classList.add("hidden");
+    $("#peopleHint").textContent = `Đã lưu thông tin của ${ten} (Kíp ${kip}) thành công.`;
+  }catch(e){
+    if(handleApiError(e)) return;
+    st.textContent = cleanErr(e);
+    st.classList.add("err");
+  }
+  btn.disabled = false;
+});
+
+/* --- Dán tin nhắn Zalo (mở thẳng cho Admin) --- */
 const ZALO_HEADER_RE = /^(báo cáo(?:\s|$|,)|kính gửi|cc:|hv trạm|i+\.\s|1\s*[-.)]\s*thao tác|2\s*[-.)]\s*công tác|3\s*[-.)]\s*khiếm khuyết|không có (?:thao tác|công tác|khiếm khuyết)\.?$)/i;
 const ZALO_TIME_START_RE = /^\s*(\d{1,2})\s*(?:[hHgG:]|giờ)\s*(\d{1,2})?(?=\s|$|[-–:.,])\s*[-–:.]?\s*(.*)$/i;
 const ZALO_NEW_ACTION_RE = /^(chạy|dừng|ngừng|khởi động|đóng|mở|chuyển|bật|tắt|xả|châm|vệ sinh|kiểm tra|bảo dưỡng|sửa|thay|cấp|nạp)\s+\S/i;
@@ -3162,7 +3594,7 @@ function parseZaloItems(rawText, workDate, caIndex){
     entry.body.split(ZALO_SPLIT_MULTI_RE).forEach(part => {
       const clean = part.replace(/^[\s,;.-]+|[\s,;.-]+$/g, "").trim();
       if(!clean) return;
-      const text = clean.charAt(0).toUpperCase() + clean.slice(1);
+      const text = capitalizeFirst(clean);
       let itemDate = workDate;
       let gio = "";
       let nextDay = false;
@@ -3261,11 +3693,12 @@ $("#zaloPreviewList").addEventListener("click", (e) => {
   renderZaloPreview();
 });
 
-function initZaloTab(){
+function initAdminTab(){
   const cur = detectCurrentShift();
   if(!$("#zaloDate").value) $("#zaloDate").value = cur.date;
   $("#zaloShift").value = cur.shift;
-  setZaloUnlockedUI(Boolean(getStoredZaloPass()));
+  if(!$("#swapDate").value) $("#swapDate").value = cur.date;
+  $("#swapShift").value = String(Math.max(0, SHIFT_ORDER.indexOf(cur.shift)));
 }
 
 $("#btnClearZalo").addEventListener("click", () => {
@@ -3282,12 +3715,6 @@ $("#btnPushZalo").addEventListener("click", async () => {
   const btn = $("#btnPushZalo");
   st.classList.remove("err");
 
-  const pass = getStoredZaloPass();
-  if(!pass){
-    setZaloUnlockedUI(false);
-    return;
-  }
-
   const workDate = $("#zaloDate").value || todayISO();
   const caIndex = Math.max(0, SHIFT_ORDER.indexOf($("#zaloShift").value));
   const [shiftName] = $("#zaloShift").value.split("|");
@@ -3300,7 +3727,7 @@ $("#btnPushZalo").addEventListener("click", async () => {
       gio: String(r.gio || "").trim(),
       area: r.area,
       category: r.category,
-      text: String(r.text || "").trim()
+      text: capitalizeFirst(r.text || "")
     }))
     .filter(r => r.text);
 
@@ -3314,7 +3741,6 @@ $("#btnPushZalo").addEventListener("click", async () => {
   st.textContent = `Đang đẩy ${items.length} dòng lên Sheet…`;
   try{
     const res = await api("apiZaloSync", {
-      pass,
       ngayCa: workDate,
       caIndex,
       caLabel: "Ca " + shiftName,
@@ -3324,28 +3750,25 @@ $("#btnPushZalo").addEventListener("click", async () => {
     const added = res && typeof res.added === "number" ? res.added : items.length;
     const skipped = res && typeof res.skipped === "number" ? res.skipped : 0;
     st.textContent = skipped > 0
-      ? `Đã ghi mới ${added} dòng (bỏ qua ${skipped} dòng đã có).`
-      : `Đã ghi ${added} dòng lên Google Sheets thành công.`;
+      ? `Đã ghi mới ${added} dòng (bỏ qua ${skipped} dòng đã có) và tự sắp xếp giờ.`
+      : `Đã ghi ${added} dòng lên Google Sheets và tự sắp xếp giờ thành công.`;
     if(added > 0){
       $("#zaloText").value = "";
       zaloDraftRows = [];
       renderZaloPreview();
     }
   }catch(e){
-    const errMsg = cleanErr(e);
-    if(errMsg.includes("mật khẩu") || errMsg.includes("ZALO_PASS")){
-      try{ localStorage.removeItem(ZALO_PASS_KEY); }catch(ex){}
-      setZaloUnlockedUI(false);
-      $("#zaloLockStatus").textContent = errMsg;
-      $("#zaloLockStatus").classList.add("err");
-    }
-    st.textContent = "Chưa đẩy được lên Sheet: " + errMsg;
+    if(handleApiError(e)) return;
+    st.textContent = "Chưa đẩy được lên Sheet: " + cleanErr(e);
     st.classList.add("err");
   }
   btn.disabled = false;
 });
 
 function switchTab(targetTab){
+  if(targetTab === "admin" && !(session.boot && session.boot.person && session.boot.person.isAdmin)){
+    targetTab = "general";
+  }
   $$(".tab").forEach(x=>x.classList.toggle("active", x.dataset.tab === targetTab));
   $$("[data-page]").forEach(p=>p.classList.toggle("hidden", p.dataset.page !== targetTab));
   syncDraftToServer(false, false);
@@ -3365,8 +3788,8 @@ function switchTab(targetTab){
   if(targetTab === "during"){
     refreshState();
   }
-  if(targetTab === "zalo"){
-    setZaloUnlockedUI(Boolean(getStoredZaloPass()));
+  if(targetTab === "admin"){
+    if(!adminLoaded) loadAdminData(false);
   }
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -3485,7 +3908,8 @@ window.addEventListener("pagehide", () => {
   syncDraftToServer(true, true);
 });
 
-initZaloTab();
+initAdminTab();
+refreshDuringFormFields();
 if(!$("#histDate").value){ const _c = detectCurrentShift(); $("#histDate").value = _c.date; $("#histShift").value = String(Math.max(0, SHIFT_ORDER.indexOf(_c.shift))); }
 draftLoaded = loadDraft();
 setCurrentDateIfEmpty();
