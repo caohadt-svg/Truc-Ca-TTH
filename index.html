@@ -2470,7 +2470,7 @@ function applyBoot(b, init){
 
       if(b.prevHandover){
         $("#handoverHint").textContent =
-          `Đang dùng bản nháp của ca này. ${b.prevHandover.caLabel} ngày ${vnDate(b.prevHandover.ngayCa)} (${formatPrevHandoverStatus(b.prevHandover)}); bấm "Tải lại từ giao ca trước" nếu muốn điền lại đầu ca.`;
+          `${b.prevHandover.caLabel} ngày ${vnDate(b.prevHandover.ngayCa)} (${formatPrevHandoverStatus(b.prevHandover)}); bấm "Tải lại từ giao ca trước" nếu muốn điền lại đầu ca.`;
       } else {
         $("#handoverHint").textContent =
           `Đang dùng bản nháp của ca này. ${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ.`;
