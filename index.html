@@ -410,7 +410,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   <!-- TAB 4: TRONG CA -->
   <section data-page="during" class="hidden">
     <div class="card">
-      <h2 class="card-title">Ghi công tác vào sổ</h2>
+      <h2 class="card-title">Ghi công tác vào nhật ký</h2>
       <p class="hint" id="serverShift">Đang lấy ca hiện tại từ máy chủ…</p>
       <div class="writer-box">
         <span id="writerText">Đang xác thực kíp trực…</span>
@@ -428,8 +428,8 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
         </div>
       </div>
       <div class="metric">
-        <label class="field">Nội dung công tác / Khiếm khuyết (bắt buộc ghi giờ ở đầu mỗi dòng)</label>
-        <textarea id="jobText" class="job-input-compact" placeholder="Ví dụ:&#10;01h07 chạy bơm CWP 2A&#10;01h30 chuyển nhánh clo&#10;(Tự chuẩn hóa 1h07 → 01h07, thiếu giờ sẽ cảnh báo)"></textarea>
+        <label class="field">Nội dung (bắt buộc ghi giờ ở đầu mỗi dòng)</label>
+        <textarea id="jobText" class="job-input-compact" placeholder="Ví dụ:00h00 châm shock clo Kênh 2A&#10;00h20 chuyển kênh châm shock Clo từ 2A qua 2B"></textarea>
       </div>
       <div id="editBanner" class="edit-banner hidden"></div>
       <div class="job-actions">
@@ -444,7 +444,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
         <h2 class="card-title">Nội dung trong ca</h2>
         <button class="btn sm" type="button" id="btnReloadDuring">Tải lại từ sổ</button>
       </div>
-      <p class="hint" style="margin-bottom:10px">Dữ liệu lấy trực tiếp từ Google Sheets theo đúng thứ tự giờ. Bấm <strong>Sửa</strong> hoặc <strong>Xóa</strong> trên từng dòng nếu cần điều chỉnh.</p>
+      <p class="hint" style="margin-bottom:10px">Bấm <strong>Sửa</strong> hoặc <strong>Xóa</strong> trên từng dòng nếu cần điều chỉnh.</p>
 
       <div class="metric" style="margin-top:0">
         <div class="entry-group-head"><label class="field">1. Thao tác</label></div>
@@ -2091,7 +2091,7 @@ async function handleDeleteEntry(entry){
       curShiftEntries = r.curShiftEntries;
     }
     renderDuringLists();
-    st.textContent = `Đã xóa dòng "${entry.gio || ""}" khỏi Google Sheets.`;
+    st.textContent = `Đã xóa dòng "${entry.gio || ""}" khỏi dữ liệu.`;
     markDirty();
     saveDraft();
     syncDraftToServer(true, false);
