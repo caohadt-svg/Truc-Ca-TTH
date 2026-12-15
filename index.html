@@ -106,39 +106,45 @@ button{cursor:pointer}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.time-wrap{position:relative;display:flex;align-items:center}
-.time-wrap input{padding-right:40px;cursor:pointer;background:#fff;font-weight:400}
-.time-wrap input:disabled{cursor:not-allowed;background:#f1f5f9}
-.time-clock-btn{
-  position:absolute;right:4px;top:50%;transform:translateY(-50%);
-  width:34px;height:34px;border:none;background:transparent;border-radius:8px;
-  display:flex;align-items:center;justify-content:center;color:#64748b;padding:0;
+.lockbar.loading{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+.entry-group-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.entry-group-head label.field{margin:0}
+.entry-list{display:flex;flex-direction:column;gap:8px}
+.entry-card{
+  background:#ffffff;border:1.5px solid #e2e8f0;border-radius:10px;
+  padding:9px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
 }
-.time-clock-btn:hover:not(:disabled){background:#f1f5f9;color:#1e293b}
-.time-clock-btn:disabled{opacity:.45;cursor:not-allowed}
-.time-popover{
-  position:absolute;left:0;top:calc(100% + 4px);z-index:120;
-  background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;
-  box-shadow:0 8px 20px rgba(15,23,42,0.14);
-  display:grid;grid-template-columns:1fr 1fr;width:136px;overflow:hidden;
+.entry-card.is-editing{border-color:var(--orange-brand);background:var(--soft);box-shadow:0 0 0 2px rgba(234,88,12,0.12)}
+.entry-body{flex:1;min-width:0}
+.entry-top{font-size:14.5px;line-height:1.45;color:#1e293b;word-break:break-word}
+.entry-time{
+  display:inline-block;font-weight:800;color:#c2410c;background:#ffedd5;
+  padding:1px 7px;border-radius:6px;font-size:13px;margin-right:6px;vertical-align:baseline;
 }
-.time-col{
-  max-height:216px;overflow-y:auto;padding:4px;-webkit-overflow-scrolling:touch;
-  scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;
+.entry-meta{font-size:12px;color:#64748b;margin-top:4px;font-weight:600}
+.entry-actions{display:flex;gap:5px;flex-shrink:0}
+.entry-btn{
+  border:1px solid var(--line);background:#f8fafc;color:#334155;
+  border-radius:8px;padding:5px 9px;font-size:12.5px;font-weight:700;min-height:32px;
 }
-.time-col::-webkit-scrollbar{width:5px}
-.time-col::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
-.time-col:first-child{border-right:1px solid #e2e8f0}
-.time-col-head{
-  position:sticky;top:0;background:#ffffff;color:#64748b;font-size:12px;
-  font-weight:500;text-align:center;padding:4px 0 5px;border-bottom:1px solid #f1f5f9;margin-bottom:2px;
+.entry-btn.edit{color:#0369a1;border-color:#bae6fd;background:#f0f9ff}
+.entry-btn.del{color:var(--danger);border-color:#fecaca;background:#fef2f2}
+.entry-btn:disabled{opacity:.45;cursor:not-allowed}
+.entry-empty{
+  border:1.5px dashed #cbd5e1;background:#f8fafc;color:#64748b;
+  border-radius:10px;padding:10px 12px;font-size:14px;font-style:italic;
 }
-.time-opt{
-  width:100%;border:none;background:transparent;border-radius:6px;
-  padding:6px 0;font-size:14px;font-weight:400;color:#1e293b;text-align:center;display:block;
+.entry-routine{
+  border:1px dashed #e2e8f0;background:#f8fafc;color:#475569;
+  border-radius:10px;padding:8px 11px;font-size:13.5px;font-weight:600;
 }
-.time-opt:hover{background:#f1f5f9}
-.time-opt.active{background:#e0f2fe;color:#0369a1;font-weight:500}
+.edit-banner{
+  background:var(--soft);border:1.5px solid #fdba74;color:#9a3412;
+  border-radius:10px;padding:8px 11px;margin-top:10px;font-size:13px;font-weight:700;
+}
+.job-actions{display:flex;gap:8px;margin-top:10px}
+.job-actions .btn.primary{flex:1}
+.choice input:disabled,.choice-cwp input:disabled{cursor:not-allowed}
 .cwp-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .amp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
 .amp-item label{display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;text-align:center}
@@ -298,7 +304,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 </head>
 <body>
 
-<div id="loginOverlay">
+<div id="loginOverlay" class="hidden">
   <div class="login-box">
     <h2>Đăng nhập kíp trực</h2>
     <p>Trạm tuần hoàn, clo - Trạm nước lắng, hồi<br>NMNĐ Quảng Trạch</p>
@@ -312,7 +318,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 
 <main class="app" id="app">
   <div class="userbar">
-    <span id="whoami">Chưa đăng nhập</span>
+    <span id="whoami">Đang khởi tạo…</span>
     <button class="btn sm hidden" type="button" id="btnSwitchUser">Đăng xuất</button>
   </div>
 
@@ -407,13 +413,12 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
       <h2 class="card-title">Ghi công tác vào sổ</h2>
       <p class="hint" id="serverShift">Đang lấy ca hiện tại từ máy chủ…</p>
       <div class="writer-box">
-        <span id="writerText">Chưa kết nối máy chủ.</span>
+        <span id="writerText">Đang xác thực kíp trực…</span>
         <button class="btn sm hidden" type="button" id="btnClaim">Nhận quyền ghi</button>
       </div>
-      <div class="grid2">
+      <div class="grid3">
         <div><label class="field">Khu vực / Hệ thống</label><select id="jobArea"></select></div>
         <div><label class="field">Phân loại công tác</label><select id="jobType"></select></div>
-        <div><label class="field">Thời điểm (giờ:phút · 24h)</label><div class="time-wrap"><input id="jobTime" type="text" readonly placeholder="HH:mm" autocomplete="off"><button type="button" class="time-clock-btn" id="btnTimePicker" aria-label="Chọn giờ 24h" title="Chọn giờ 24h"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></button><div id="timePopover" class="time-popover hidden"><div class="time-col" id="timeHourCol"><div class="time-col-head">Giờ</div></div><div class="time-col" id="timeMinCol"><div class="time-col-head">Phút</div></div></div></div></div>
         <div><label class="field">Nhóm báo cáo</label>
           <select id="jobGroup">
             <option value="ops" selected>Thao tác</option>
@@ -423,28 +428,35 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
         </div>
       </div>
       <div class="metric">
-        <label class="field">Nội dung công tác / Khiếm khuyết</label>
-        <textarea id="jobText" class="job-input-compact" placeholder="Ví dụ: nhà thầu chạy bơm CWP 2A"></textarea>
+        <label class="field">Nội dung công tác / Khiếm khuyết (bắt buộc ghi giờ ở đầu mỗi dòng)</label>
+        <textarea id="jobText" class="job-input-compact" placeholder="Ví dụ:&#10;01h07 chạy bơm CWP 2A&#10;01h30 chuyển nhánh clo&#10;(Tự chuẩn hóa 1h07 → 01h07, thiếu giờ sẽ cảnh báo)"></textarea>
       </div>
-      <div style="margin-top:10px">
-        <button class="btn primary" type="button" id="btnJobSave" style="width:100%">Ghi vào sổ công tác</button>
+      <div id="editBanner" class="edit-banner hidden"></div>
+      <div class="job-actions">
+        <button class="btn primary" type="button" id="btnJobSave">Ghi vào sổ công tác</button>
+        <button class="btn hidden" type="button" id="btnCancelEdit">Hủy sửa</button>
       </div>
       <div id="jobStatus" class="status" aria-live="polite"></div>
     </div>
 
     <div class="card">
-      <h2 class="card-title">Nội dung trong ca</h2>
+      <div class="card-head">
+        <h2 class="card-title">Nội dung trong ca</h2>
+        <button class="btn sm" type="button" id="btnReloadDuring">Tải lại từ sổ</button>
+      </div>
+      <p class="hint" style="margin-bottom:10px">Dữ liệu lấy trực tiếp từ Google Sheets theo đúng thứ tự giờ. Bấm <strong>Sửa</strong> hoặc <strong>Xóa</strong> trên từng dòng nếu cần điều chỉnh.</p>
+
       <div class="metric" style="margin-top:0">
-        <label class="field">Thao tác</label>
-        <textarea id="duringOpsText" class="tall" data-bullet></textarea>
+        <div class="entry-group-head"><label class="field">1. Thao tác</label></div>
+        <div id="duringOpsList" class="entry-list"></div>
       </div>
       <div class="metric">
-        <label class="field">Công tác</label>
-        <textarea id="duringJobText" class="tall" data-bullet placeholder="- Không có công tác."></textarea>
+        <div class="entry-group-head"><label class="field">2. Công tác</label></div>
+        <div id="duringJobList" class="entry-list"></div>
       </div>
       <div class="metric">
-        <label class="field">Khiếm khuyết trong ca</label>
-        <textarea id="duringDefectText" class="tall" data-bullet placeholder="- Không có khiếm khuyết trong ca."></textarea>
+        <div class="entry-group-head"><label class="field">3. Khiếm khuyết trong ca</label></div>
+        <div id="duringDefectList" class="entry-list"></div>
       </div>
     </div>
   </section>
@@ -542,6 +554,7 @@ const app = document.getElementById('app');
 const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxzAHygzgTbZlrT6JpiUbwhkxsStm6mEGEHvRLx2wsaepebPE91by16TVut512d21Db/exec";
 
 const PIN_KEY = "qt_shift_pin";
+const USER_KEY = "qt_shift_user";
 const LISTS_KEY = "qt_shift_lists";
 const STORE_KEY = "qt_shift_report_v20";
 const SYNC_DEBOUNCE_MS = 8000;
@@ -564,11 +577,15 @@ const DEFAULT_DURING_TEXT = "VHV kiểm tra định kỳ thiết bị làm việ
 const SHIFT_ORDER = ["Sáng|07h00-15h00","Chiều|15h00-23h00","Khuya|23h00-07h00"];
 
 let currentDefects = [];
+let curShiftEntries = [];
+let curShiftDefects = [];
+let editingEntry = null;
 let prevShiftOps = [];
 let prevShiftJobs = [];
 let prevShiftDefects = [];
+let prevShiftLoadedKey = "";
+let prevShiftLoadingPromise = null;
 let draftLoaded = false;
-let jobTimeTouched = false;
 let pendingSig = "";
 let pendingReqId = "";
 
@@ -876,29 +893,6 @@ function setupDynamicPhaseEvents(box, isReceive=false){
 setupDynamicPhaseEvents(receivePhase, true);
 setupDynamicPhaseEvents(handoverPhase, false);
 
-$$("textarea[data-bullet]").forEach(tx => {
-  tx.addEventListener("focus", () => {
-    if(!tx.value.trim()){
-      tx.value = "- ";
-    }
-  });
-
-  tx.addEventListener("keydown", (e) => {
-    if(e.key === "Enter"){
-      e.preventDefault();
-      const pos = tx.selectionStart;
-      const before = tx.value.substring(0, pos);
-      const after = tx.value.substring(tx.selectionEnd);
-      tx.value = before + "\n- " + after;
-      tx.selectionStart = tx.selectionEnd = pos + 3;
-      markDirty();
-      saveDraft();
-    }
-  });
-
-  tx.addEventListener("input", () => { markDirty(); saveDraft(); });
-});
-
 $("#jobText").addEventListener("input", saveDraft);
 
 function todayISO(){
@@ -963,9 +957,66 @@ function syncRoster(force=false){
   if(force || !$("#handoverPeople").value.trim()) $("#handoverPeople").value = people;
 }
 
-/* ====== SẮP XẾP THỨ TỰ GIỜ HHhMM ====== */
+/* ====== PHÂN TÍCH GIỜ ĐẦU DÒNG & QUẢN LÝ THẺ TRONG CA ====== */
+function isOpsTypeName(t){
+  const s = String(t || "").normalize("NFC").trim().toLowerCase();
+  return s.startsWith("vận hành") || s.includes("thao tác");
+}
+
+function parseLeadingTimeLine(rawLine, lineNum){
+  const clean = String(rawLine || "").replace(/^[-•*\s]+/, "").trim();
+  if(!clean) return null;
+
+  const m = clean.match(/^(\d+)\s*(giờ\s*|[hHgG:])(\d*)(.*)$/i);
+  if(!m){
+    return {
+      ok: false,
+      error: `Dòng ${lineNum} chưa ghi giờ ở đầu dòng (ví dụ: 01h07 chạy bơm CWP 2A).`
+    };
+  }
+  const rawH = m[1];
+  const sep = m[2].trim().toLowerCase();
+  const rawM = m[3];
+  let rest = m[4] || "";
+
+  if(sep === ":" && !rawM){
+    return {
+      ok: false,
+      error: `Dòng ${lineNum} chưa ghi giờ ở đầu dòng (ví dụ: 01h07 chạy bơm CWP 2A).`
+    };
+  }
+
+  if(rawM.length < 2 && rest && !/^[\s\-–:.,;)]/.test(rest)){
+    return {
+      ok: false,
+      error: `Dòng ${lineNum} ghi giờ chưa rõ ràng ("${rawH}${m[2]}${rawM}"). Hãy ghi dạng 01h07 rồi cách ra trước nội dung.`
+    };
+  }
+
+  const hh = Number(rawH);
+  const mm = rawM ? Number(rawM) : 0;
+  if(rawH.length > 2 || rawM.length > 2 || isNaN(hh) || isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59){
+    return {
+      ok: false,
+      error: `Dòng ${lineNum} có giờ không hợp lệ ("${rawH}${m[2]}${rawM}"). Giờ phải từ 00h00 đến 23h59.`
+    };
+  }
+
+  rest = rest.replace(/^(?:phút|p|')(?=\s|$|[-–:.,;])/i, "");
+  const text = rest.replace(/^[\s\-–:.,;]+/, "").trim();
+  const gio = String(hh).padStart(2, "0") + "h" + String(mm).padStart(2, "0");
+  if(!text){
+    return {
+      ok: false,
+      error: `Dòng ${lineNum} thiếu nội dung sau mốc giờ ${gio}.`
+    };
+  }
+
+  return { ok: true, hh, mm, gio, text };
+}
+
 function lineSortMinutes(line){
-  const m = String(line || "").replace(/^[-•*\s]+/, "").trim().match(/^(\d{1,2})[hH:](\d{2})\b/);
+  const m = String(line || "").replace(/^[-•*\s]+/, "").trim().match(/^(\d{1,2})[hHgG:](\d{2})\b/i);
   if(!m) return 99999;
   let hh = Number(m[1]);
   const mm = Number(m[2]);
@@ -980,22 +1031,15 @@ function sortLinesChronological(lines){
     .map(x => x.text);
 }
 
-function appendRoutineCheckToEnd(rawText, routineLine = DEFAULT_DURING_TEXT){
-  const cleanRoutine = String(routineLine || "").replace(/^[-•*\s]+/, "").trim();
-  if(!cleanRoutine) return String(rawText || "");
-  const lines = String(rawText || "")
-    .split(/\n+/)
-    .map(x => x.trim())
-    .filter(x => {
-      const stripped = x.replace(/^[-•*\s]+/, "").trim();
-      return stripped.length > 0 && stripped.toLowerCase() !== cleanRoutine.toLowerCase();
-    })
-    .map(x => {
-      const stripped = x.replace(/^[-•*\s]+/, "").trim();
-      return "- " + stripped;
-    });
-  lines.push("- " + cleanRoutine);
-  return lines.join("\n");
+function sortEntriesChronological(entries){
+  return (entries || [])
+    .map((e, idx) => ({
+      e,
+      idx,
+      min: (typeof e.key === "number" && !isNaN(e.key)) ? e.key : lineSortMinutes(e.gio)
+    }))
+    .sort((a, b) => (a.min - b.min) || ((a.e.row || 0) - (b.e.row || 0)) || (a.idx - b.idx))
+    .map(x => x.e);
 }
 
 const NO_OPS_TEXT = "Không có thao tác.";
@@ -1048,6 +1092,30 @@ function formatInShiftDefectLines(rawText, compact=false){
   }).join(sep);
 }
 
+function getOpsEntries(){
+  return sortEntriesChronological(curShiftEntries.filter(e => e.group === "ops"));
+}
+function getJobEntries(){
+  return sortEntriesChronological(curShiftEntries.filter(e => e.group !== "ops"));
+}
+function getDefectEntries(){
+  return sortEntriesChronological(curShiftDefects);
+}
+
+function entriesToRawLines(entries){
+  return (entries || []).map(e => ((e.gio ? e.gio + " " : "") + (e.text || "")).trim()).filter(Boolean).join("\n");
+}
+
+function formatOpsEntries(compact=false){
+  return formatOpsLines(entriesToRawLines(getOpsEntries()), compact);
+}
+function formatJobEntries(compact=false){
+  return formatJobLines(entriesToRawLines(getJobEntries()), compact);
+}
+function formatInShiftDefectEntries(compact=false){
+  return formatInShiftDefectLines(entriesToRawLines(getDefectEntries()), compact);
+}
+
 function formatPrevCombined(opsArr, jobsArr, defsArr, compact=false){
   const opsRaw = (Array.isArray(opsArr) ? opsArr : []).join("\n");
   const jobsRaw = (Array.isArray(jobsArr) ? jobsArr : []).join("\n");
@@ -1056,52 +1124,59 @@ function formatPrevCombined(opsArr, jobsArr, defsArr, compact=false){
   return `3.1. Thao tác ca trước:${sep}${formatOpsLines(opsRaw, compact)}${sep}3.2. Công tác ca trước:${sep}${formatJobLines(jobsRaw, compact)}${sep}3.3. Khiếm khuyết ca trước:${sep}${formatInShiftDefectLines(defsRaw, compact)}`;
 }
 
-function formatDuringCombined(opsText, jobText, defectText, compact=false){
+function formatDuringCombined(compact=false){
   const sep = compact ? "\n" : "\n\n";
-  return `1. Thao tác:${sep}${formatOpsLines(opsText, compact)}${sep}2. Công tác:${sep}${formatJobLines(jobText, compact)}${sep}3. Khiếm khuyết trong ca:${sep}${formatInShiftDefectLines(defectText, compact)}`;
+  return `1. Thao tác:${sep}${formatOpsEntries(compact)}${sep}2. Công tác:${sep}${formatJobEntries(compact)}${sep}3. Khiếm khuyết trong ca:${sep}${formatInShiftDefectEntries(compact)}`;
 }
 
-function mergeLinesIntoTextarea(ta, items, isOps){
-  if(!Array.isArray(items) || !items.length) return;
-  const excl = isOps
-    ? new Set([DEFAULT_DURING_TEXT.toLowerCase(), NO_OPS_TEXT.toLowerCase()])
-    : new Set([NO_JOB_TEXT.toLowerCase()]);
-  const existing = cleanUserLines(ta.value, excl);
-  const seen = new Set(existing.map(x => x.toLowerCase()));
-  items.forEach(it => {
-    const clean = String(it || "").replace(/^[-•*\s]+/, "").trim();
-    if(clean && !excl.has(clean.toLowerCase()) && !seen.has(clean.toLowerCase())){
-      seen.add(clean.toLowerCase());
-      existing.push(clean);
-    }
-  });
-  const sorted = sortLinesChronological(existing);
-  if(isOps){
-    ta.value = appendRoutineCheckToEnd(sorted.map(x => "- " + x).join("\n"));
+function escapeHtml(v){
+  return String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function renderEntryCardList(container, entries, emptyText, includeRoutine){
+  if(!container) return;
+  const canEdit = editState().ok;
+  const parts = [];
+  if(!entries.length){
+    parts.push(`<div class="entry-empty">- ${escapeHtml(emptyText)}</div>`);
   } else {
-    ta.value = sorted.length ? sorted.map(x => "- " + x).join("\n") : "";
+    entries.forEach(e => {
+      const isEditing = editingEntry && editingEntry.sheet === e.sheet && editingEntry.sig === e.sig && editingEntry.row === e.row;
+      const metaParts = [];
+      if(e.area) metaParts.push(e.area);
+      if(e.type && e.sheet === "log") metaParts.push(e.type);
+      const timeBadge = e.gio ? `<span class="entry-time">${escapeHtml(e.gio)}</span>` : "";
+      const actionsHtml = canEdit
+        ? `<div class="entry-actions">
+             <button type="button" class="entry-btn edit" data-act="edit" data-sheet="${escapeHtml(e.sheet)}" data-row="${e.row}" data-sig="${escapeHtml(e.sig)}">Sửa</button>
+             <button type="button" class="entry-btn del" data-act="del" data-sheet="${escapeHtml(e.sheet)}" data-row="${e.row}" data-sig="${escapeHtml(e.sig)}">Xóa</button>
+           </div>`
+        : "";
+      parts.push(`<div class="entry-card${isEditing ? " is-editing" : ""}">
+        <div class="entry-body">
+          <div class="entry-top">${timeBadge}<span class="entry-text">${escapeHtml(e.text)}</span></div>
+          ${metaParts.length ? `<div class="entry-meta">${escapeHtml(metaParts.join(" · "))}</div>` : ""}
+        </div>
+        ${actionsHtml}
+      </div>`);
+    });
   }
+  if(includeRoutine){
+    parts.push(`<div class="entry-routine">- ${escapeHtml(DEFAULT_DURING_TEXT)}</div>`);
+  }
+  container.innerHTML = parts.join("");
 }
 
-function mergeInShiftDefects(items){
-  if(!Array.isArray(items) || !items.length) return;
-  const excl = new Set([NO_INSHIFT_DEFECT_TEXT.toLowerCase(), "không có."]);
-  const existing = cleanUserLines($("#duringDefectText").value, excl);
-  const seen = new Set(existing.map(x => x.toLowerCase()));
-  items.forEach(it => {
-    const clean = String(it || "").replace(/^[-•*\s]+/, "").trim();
-    if(clean && !excl.has(clean.toLowerCase()) && !seen.has(clean.toLowerCase())){
-      seen.add(clean.toLowerCase());
-      existing.push(clean);
-    }
-  });
-  const sorted = sortLinesChronological(existing);
-  $("#duringDefectText").value = sorted.length ? sorted.map(x => "- " + x).join("\n") : "";
+function renderDuringLists(){
+  renderEntryCardList($("#duringOpsList"), getOpsEntries(), NO_OPS_TEXT, true);
+  renderEntryCardList($("#duringJobList"), getJobEntries(), NO_JOB_TEXT, false);
+  renderEntryCardList($("#duringDefectList"), getDefectEntries(), NO_INSHIFT_DEFECT_TEXT, false);
 }
 
-function mergeShiftItemsIntoDuring(opsItems, jobItems){
-  if(Array.isArray(opsItems) && opsItems.length) mergeLinesIntoTextarea($("#duringOpsText"), opsItems, true);
-  if(Array.isArray(jobItems) && jobItems.length) mergeLinesIntoTextarea($("#duringJobText"), jobItems, false);
+function setCurrentShiftEntries(entries, defectEntries){
+  if(Array.isArray(entries)) curShiftEntries = entries;
+  if(Array.isArray(defectEntries)) curShiftDefects = defectEntries;
+  renderDuringLists();
 }
 
 function vnDate(s){
@@ -1277,7 +1352,7 @@ function buildMailReport(){
   const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
   const issuesSec4=formatDefects(currentDefects, "sec4", false);
   const issuesSecIV=formatDefects(currentDefects, "secIV", false);
-  const during=formatDuringCombined($("#duringOpsText").value, $("#duringJobText").value, $("#duringDefectText").value, false);
+  const during=formatDuringCombined(false);
   const staff=$("#staff").value.trim();
 
   return `Kính gửi: Lãnh đạo PXVH – NMNĐ Quảng Trạch.
@@ -1342,9 +1417,9 @@ ${issuesSec4}`;
 
 function buildDuringReport(){
   const [shiftName, shiftHour]= $("#shift").value.split("|");
-  const ops = formatOpsLines($("#duringOpsText").value, true);
-  const jobs = formatJobLines($("#duringJobText").value, true);
-  const defs = formatInShiftDefectLines($("#duringDefectText").value, true);
+  const ops = formatOpsEntries(true);
+  const jobs = formatJobEntries(true);
+  const defs = formatInShiftDefectEntries(true);
   return `Báo cáo TC, TKLM, MT: Thao tác / Công tác trong ca (Kíp ${$("#kip").value}) ca ${shiftName} ngày ${vnDate($("#workDate").value)} (từ ${shiftHour}):
 1- Thao tác:
 ${ops}
@@ -1388,6 +1463,7 @@ function confirmCopy(){
 
 $("#copyGroupReport").addEventListener("click",async()=>{
   if(!confirmCopy()) return;
+  await ensurePrevShiftLoaded();
   const content = buildGroupReport();
   $("#reportTitle").textContent = "BC đầu ca";
   $("#reportText").value = content;
@@ -1404,6 +1480,7 @@ $("#copyDuringReport").addEventListener("click",async()=>{
 
 $("#copyMailReport").addEventListener("click",async()=>{
   if(!confirmCopy()) return;
+  await ensurePrevShiftLoaded();
   const content = buildMailReport();
   $("#reportTitle").textContent = "BC Mail";
   $("#reportText").value = content;
@@ -1484,7 +1561,9 @@ function renderWriterBox(b){
   const txt = $("#writerText"), claim = $("#btnClaim"), save = $("#btnJobSave");
   claim.classList.add("hidden");
   if(!b){
-    txt.textContent = "Chưa kết nối máy chủ — chưa ghi được.";
+    txt.textContent = networkOffline
+      ? "Chưa kết nối máy chủ — chưa ghi được."
+      : "Đang xác thực kíp trực và đồng bộ dữ liệu…";
     save.disabled = true;
     return;
   }
@@ -1531,7 +1610,8 @@ function draftIsCurrentShift(b){
 
 function editState(){
   const b = session.boot;
-  if(!b) return { ok: true };
+  if(!b) return { ok: false, canClaim: false, loading: !networkOffline,
+    reason: "Đang xác thực kíp trực và đồng bộ dữ liệu…" };
   if(!b.eligible) return { ok: false, canClaim: false,
     reason: `${b.person.ten} không thuộc ${b.ctx.caLabel} (Kíp ${b.ctx.kip}) — chỉ xem.` };
   if(!draftIsCurrentShift(b)) return { ok: false, canClaim: false,
@@ -1551,12 +1631,19 @@ function applyEditLock(){
       el.disabled = true;
       return;
     }
-    if(el.readOnly && el.id !== "jobTime") return;
+    if(el.readOnly) return;
     el.disabled = !st.ok;
   });
-  ["btnLoadHandover", "btnHandover", "btnTimePicker"].forEach(id => { $("#" + id).disabled = !st.ok; });
-  if(!st.ok) $("#timePopover").classList.add("hidden");
-  if(!st.ok) $("#btnJobSave").disabled = true;
+  ["btnLoadHandover", "btnHandover", "btnCancelEdit"].forEach(id => {
+    const el = $("#" + id);
+    if(el) el.disabled = !st.ok;
+  });
+  if(!st.ok){
+    $("#btnJobSave").disabled = true;
+    if(editingEntry) exitEditMode(false);
+  }
+  syncJobGroupLockForEdit();
+  renderDuringLists();
 
   const lockBar = $("#lockBar");
   const lockText = $("#lockText");
@@ -1564,20 +1651,20 @@ function applyEditLock(){
   const btnClaim2 = $("#btnClaim2");
 
   if(networkOffline){
-    lockBar.classList.remove("hidden");
+    lockBar.classList.remove("hidden", "loading");
     lockBar.classList.add("err");
     lockText.textContent = "Mất kết nối máy chủ. Kiểm tra mạng rồi bấm Thử lại.";
     btnRetry.classList.remove("hidden");
     btnClaim2.classList.add("hidden");
   } else if(!st.ok){
-    lockBar.classList.remove("hidden");
-    lockBar.classList.remove("err");
+    lockBar.classList.remove("hidden", "err");
+    lockBar.classList.toggle("loading", !!st.loading);
     lockText.textContent = st.reason;
     btnRetry.classList.add("hidden");
     btnClaim2.classList.toggle("hidden", !st.canClaim);
   } else {
     lockBar.classList.add("hidden");
-    lockBar.classList.remove("err");
+    lockBar.classList.remove("err", "loading");
     btnRetry.classList.add("hidden");
     btnClaim2.classList.add("hidden");
   }
@@ -1591,26 +1678,11 @@ function handleApiError(e){
   return false;
 }
 
-function applySyncedShift(h, shiftOps, shiftJobs){
+function applySyncedShift(h, shiftEntries, shiftDefects){
   if(h && h.data){
     const d = h.data;
     if(d.receive) restorePhase(receivePhase, d.receive);
     if(d.handover) restorePhase(handoverPhase, d.handover);
-    if(typeof d.duringOpsText === "string"){
-      $("#duringOpsText").value = appendRoutineCheckToEnd(
-        sortLinesChronological(cleanUserLines(d.duringOpsText, new Set([DEFAULT_DURING_TEXT.toLowerCase(), NO_OPS_TEXT.toLowerCase()]))).map(x => "- " + x).join("\n")
-      );
-    } else if(typeof d.duringText === "string"){
-      $("#duringOpsText").value = appendRoutineCheckToEnd(d.duringText);
-    }
-    if(typeof d.duringJobText === "string"){
-      const sortedJobs = sortLinesChronological(cleanUserLines(d.duringJobText, new Set([NO_JOB_TEXT.toLowerCase()])));
-      $("#duringJobText").value = sortedJobs.length ? sortedJobs.map(x => "- " + x).join("\n") : "";
-    }
-    if(typeof d.duringDefectText === "string"){
-      const sortedDefs = sortLinesChronological(cleanUserLines(d.duringDefectText, new Set([NO_INSHIFT_DEFECT_TEXT.toLowerCase(), "không có."])));
-      $("#duringDefectText").value = sortedDefs.length ? sortedDefs.map(x => "- " + x).join("\n") : "";
-    }
     if(h.isFinal){
       finalizedTime = h.finalizedAt || String(h.gioLuu || "").slice(0, 5);
     } else {
@@ -1619,7 +1691,7 @@ function applySyncedShift(h, shiftOps, shiftJobs){
     if(h.updatedAtMs) localUpdatedAtMs = h.updatedAtMs;
     updateHandoverBadge();
   }
-  mergeShiftItemsIntoDuring(shiftOps, shiftJobs);
+  setCurrentShiftEntries(shiftEntries, shiftDefects);
   draftSavedRev = draftRev;
   saveDraft();
 }
@@ -1678,9 +1750,8 @@ async function doClaim(){
       r = await api("apiClaim", { force: true });
     }
     b.writer = b.person.ten;
-    if(r.curHandover || (r.curShiftOps && r.curShiftOps.length) || (r.curShiftJobs && r.curShiftJobs.length)){
-      applySyncedShift(r.curHandover, r.curShiftOps, r.curShiftJobs);
-    }
+    if(Array.isArray(r.defects)) applyDefects(r.defects);
+    applySyncedShift(r.curHandover, r.curShiftEntries || [], r.curShiftDefects || []);
     updateWriterUI(b);
     st.textContent = "Bạn đang giữ quyền ghi và đã đồng bộ dữ liệu ca hiện tại.";
   }catch(e){
@@ -1708,9 +1779,8 @@ $("#btnReloadDefects").addEventListener("click", async () => {
   const hint = $("#defectHint");
   hint.textContent = "Đang tải…";
   try{
-    const b = await api("apiBoot", {});
-    setBoot(b, true);
-    applyDefects(b.defects);
+    const r = await api("apiDefects", {});
+    applyDefects(r.defects);
   }catch(e){
     if(handleApiError(e)) return;
     networkOffline = true;
@@ -1762,12 +1832,7 @@ function buildHandoverArchiveText(){
   const [shiftName, shiftHour] = $("#shift").value.split("|");
   const staff = $("#staff").value.trim();
   const recvEquip = phaseText(receivePhase, true);
-  const during = formatDuringCombined(
-    $("#duringOpsText").value,
-    $("#duringJobText").value,
-    $("#duringDefectText").value,
-    true
-  );
+  const during = formatDuringCombined(true);
   const handEquip = phaseText(handoverPhase, true);
   const issuesSecIV = formatDefects(currentDefects, "secIV", true);
   const handPeople = $("#handoverPeople").value.trim();
@@ -1790,9 +1855,9 @@ Nhận ca: ${recvPeople}`;
 async function saveHandoverToServer(isFinal, opts = {}){
   const data = {
     receive: serializePhase(receivePhase),
-    duringOpsText: $("#duringOpsText").value,
-    duringJobText: $("#duringJobText").value,
-    duringDefectText: $("#duringDefectText").value,
+    duringOpsText: formatOpsEntries(true),
+    duringJobText: formatJobEntries(true),
+    duringDefectText: formatInShiftDefectEntries(true),
     handover: serializePhase(handoverPhase),
     handoverPeople: $("#handoverPeople").value
   };
@@ -1837,6 +1902,10 @@ async function syncDraftToServer(forceImmediate = false, keepalive = false){
   }
 }
 
+function currentShiftKey(){
+  return ($("#workDate").value || "") + "|" + getShiftIndex();
+}
+
 function applyPrevShiftData(prev){
   const hint = $("#prevShiftHint");
   const box = $("#previousAbnormal");
@@ -1847,6 +1916,7 @@ function applyPrevShiftData(prev){
   prevShiftOps = Array.isArray(prev.thaoTac) ? prev.thaoTac : [];
   prevShiftJobs = Array.isArray(prev.congTac) ? prev.congTac : [];
   if(Array.isArray(prev.khiemKhuyet)) prevShiftDefects = prev.khiemKhuyet;
+  prevShiftLoadedKey = currentShiftKey();
   const total = prevShiftOps.length + prevShiftJobs.length + prevShiftDefects.length;
   box.textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
   hint.textContent = total
@@ -1855,169 +1925,270 @@ function applyPrevShiftData(prev){
   saveDraft();
 }
 
-async function loadPrevShiftFromServer(){
+async function loadPrevShiftFromServer(force = true){
   const hint = $("#prevShiftHint");
   if(!session.pin) return;
+  const key = currentShiftKey();
+  if(!force && prevShiftLoadedKey === key) return;
+  if(prevShiftLoadingPromise) return prevShiftLoadingPromise;
+
   hint.textContent = "Đang tải thao tác ca trước…";
+  prevShiftLoadingPromise = (async () => {
+    try{
+      const prev = await api("apiPrevShift", {
+        ngayCa: $("#workDate").value,
+        caIndex: getShiftIndex()
+      });
+      applyPrevShiftData(prev);
+    }catch(e){
+      if(handleApiError(e)) return;
+      networkOffline = true;
+      hint.textContent = "Chưa tải được thao tác ca trước: " + cleanErr(e);
+      applyEditLock();
+    } finally {
+      prevShiftLoadingPromise = null;
+    }
+  })();
+  return prevShiftLoadingPromise;
+}
+
+async function ensurePrevShiftLoaded(){
+  if(prevShiftLoadedKey !== currentShiftKey()){
+    await loadPrevShiftFromServer(false);
+  }
+}
+
+/* ====== ĐỒNG BỘ PHÂN LOẠI <-> NHÓM BÁO CÁO & SỬA / XÓA THẺ ====== */
+function syncJobTypeForGroup(groupVal){
+  const typeSel = $("#jobType");
+  if(!typeSel || !typeSel.options.length) return;
+  const opts = [...typeSel.options].map(o => o.value);
+  if(groupVal === "ops"){
+    const opsOpt = opts.find(isOpsTypeName);
+    if(opsOpt) typeSel.value = opsOpt;
+  } else if(groupVal === "job"){
+    if(isOpsTypeName(typeSel.value)){
+      const jobOpt = opts.find(x => !isOpsTypeName(x));
+      if(jobOpt) typeSel.value = jobOpt;
+    }
+  }
+}
+
+$("#jobType").addEventListener("change", () => {
+  const grp = $("#jobGroup");
+  if(grp.value === "defect") return;
+  grp.value = isOpsTypeName($("#jobType").value) ? "ops" : "job";
+});
+
+$("#jobGroup").addEventListener("change", () => {
+  syncJobTypeForGroup($("#jobGroup").value);
+});
+
+function syncJobGroupLockForEdit(){
+  const grp = $("#jobGroup");
+  if(!grp) return;
+  const optOps = grp.querySelector('option[value="ops"]');
+  const optJob = grp.querySelector('option[value="job"]');
+  const optDef = grp.querySelector('option[value="defect"]');
+  if(!editingEntry){
+    if(optOps) optOps.disabled = false;
+    if(optJob) optJob.disabled = false;
+    if(optDef) optDef.disabled = false;
+    return;
+  }
+  const isDef = editingEntry.sheet === "defect";
+  if(optOps) optOps.disabled = isDef;
+  if(optJob) optJob.disabled = isDef;
+  if(optDef) optDef.disabled = !isDef;
+}
+
+function enterEditMode(entry){
+  if(!entry || !editState().ok) return;
+  editingEntry = entry;
+  const areaSel = $("#jobArea");
+  if(entry.area && [...areaSel.options].some(o => o.value === entry.area)){
+    areaSel.value = entry.area;
+  }
+  const grpSel = $("#jobGroup");
+  grpSel.value = entry.sheet === "defect" ? "defect" : (entry.group === "ops" ? "ops" : "job");
+  if(entry.sheet === "log" && entry.type){
+    const typeSel = $("#jobType");
+    if([...typeSel.options].some(o => o.value === entry.type)){
+      typeSel.value = entry.type;
+    }
+  } else {
+    syncJobTypeForGroup(grpSel.value);
+  }
+  syncJobGroupLockForEdit();
+
+  $("#jobText").value = (entry.gio ? entry.gio + " " : "") + (entry.text || "");
+  $("#btnJobSave").textContent = "Cập nhật dòng này";
+  $("#btnCancelEdit").classList.remove("hidden");
+  $("#editBanner").textContent = `Đang sửa dòng ${entry.gio || ""} — chỉnh giờ hoặc nội dung rồi bấm "Cập nhật dòng này".`;
+  $("#editBanner").classList.remove("hidden");
+  $("#jobStatus").textContent = "";
+  $("#jobStatus").classList.remove("err");
+  renderDuringLists();
+  $("#jobText").scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => $("#jobText").focus(), 180);
+}
+
+function exitEditMode(clearText = true){
+  editingEntry = null;
+  syncJobGroupLockForEdit();
+  $("#btnJobSave").textContent = "Ghi vào sổ công tác";
+  $("#btnCancelEdit").classList.add("hidden");
+  $("#editBanner").classList.add("hidden");
+  if(clearText){
+    $("#jobText").value = "";
+    $("#jobGroup").value = "ops";
+    syncJobTypeForGroup("ops");
+    saveDraft();
+  }
+  renderDuringLists();
+}
+
+$("#btnCancelEdit").addEventListener("click", () => {
+  exitEditMode(true);
+  $("#jobStatus").textContent = "Đã hủy sửa.";
+  $("#jobStatus").classList.remove("err");
+});
+
+$("#btnReloadDuring").addEventListener("click", async () => {
+  const st = $("#jobStatus");
+  st.classList.remove("err");
+  st.textContent = "Đang tải lại danh sách từ Google Sheets…";
+  await fullRefresh();
+  st.textContent = "Đã đồng bộ lại dữ liệu mới nhất từ Google Sheets.";
+});
+
+function findEntryByMeta(sheet, row, sig){
+  const list = sheet === "defect" ? curShiftDefects : curShiftEntries;
+  return list.find(e => e.row === Number(row) && e.sig === sig) || list.find(e => e.sig === sig) || null;
+}
+
+async function handleDeleteEntry(entry){
+  if(!entry || !editState().ok) return;
+  const label = ((entry.gio ? entry.gio + " " : "") + (entry.text || "")).trim();
+  if(!confirm(`Xóa dòng "${label}" khỏi Google Sheets?`)) return;
+
+  const st = $("#jobStatus");
+  st.classList.remove("err");
+  st.textContent = "Đang xóa dòng trên Google Sheets…";
   try{
-    const prev = await api("apiPrevShift", {
-      ngayCa: $("#workDate").value,
-      caIndex: getShiftIndex()
+    const r = await api("apiDeleteEntry", {
+      sheet: entry.sheet,
+      row: entry.row,
+      origSig: entry.sig
     });
-    applyPrevShiftData(prev);
+    if(editingEntry && editingEntry.sheet === entry.sheet && editingEntry.sig === entry.sig){
+      exitEditMode(true);
+    }
+    if(r.sheet === "defect"){
+      if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
+      if(Array.isArray(r.defects)) applyDefects(r.defects);
+    } else if(Array.isArray(r.curShiftEntries)){
+      curShiftEntries = r.curShiftEntries;
+    }
+    renderDuringLists();
+    st.textContent = `Đã xóa dòng "${entry.gio || ""}" khỏi Google Sheets.`;
+    markDirty();
+    saveDraft();
+    syncDraftToServer(true, false);
   }catch(e){
     if(handleApiError(e)) return;
-    networkOffline = true;
-    hint.textContent = "Chưa tải được thao tác ca trước: " + cleanErr(e);
-    applyEditLock();
+    st.textContent = "Chưa xóa được: " + cleanErr(e);
+    st.classList.add("err");
+    if(/Đang do|không thuộc/.test(cleanErr(e))) refreshState();
   }
 }
 
-function normalizeTime24(raw){
-  const digits = String(raw || "").replace(/[^0-9]/g, "");
-  let hh = -1, mm = -1;
-  const sep = String(raw || "").trim().match(/^(\d{1,2})\s*[:hH.]\s*(\d{1,2})$/);
-  if(sep){
-    hh = Number(sep[1]);
-    mm = Number(sep[2]);
-  } else if(digits.length === 4){
-    hh = Number(digits.slice(0, 2));
-    mm = Number(digits.slice(2, 4));
-  } else if(digits.length === 3){
-    hh = Number(digits.slice(0, 1));
-    mm = Number(digits.slice(1, 3));
-  }
-  if(hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59){
-    return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
-  }
-  return "";
-}
-function getJobTimeValue(){
-  const norm = normalizeTime24($("#jobTime").value);
-  if(norm) $("#jobTime").value = norm;
-  return norm;
-}
-function setJobTimeValue(hhmm){
-  $("#jobTime").value = hhmm || nowHHMM();
-}
-setJobTimeValue(nowHHMM());
-$("#jobTime").addEventListener("input", (e) => {
-  jobTimeTouched = true;
-  const el = e.target;
-  const digits = el.value.replace(/[^0-9]/g, "").slice(0, 4);
-  if(digits.length >= 3 && !/[:hH.]/.test(el.value)){
-    el.value = digits.slice(0, 2) + ":" + digits.slice(2);
-  }
-});
-$("#jobTime").addEventListener("blur", () => {
-  const norm = normalizeTime24($("#jobTime").value);
-  if(norm) $("#jobTime").value = norm;
-});
-
-const timePopover = $("#timePopover");
-const timeHourCol = $("#timeHourCol");
-const timeMinCol = $("#timeMinCol");
-
-function currentHMParts(){
-  const norm = normalizeTime24($("#jobTime").value) || nowHHMM();
-  const parts = norm.split(":");
-  return { h: parts[0] || "00", m: parts[1] || "00" };
-}
-
-function renderTimePopoverActive(scrollInto = false){
-  const { h, m } = currentHMParts();
-  $$(".time-opt", timeHourCol).forEach(b => {
-    const on = b.dataset.v === h;
-    b.classList.toggle("active", on);
-    if(on && scrollInto) b.scrollIntoView({ block: "center" });
+["#duringOpsList", "#duringJobList", "#duringDefectList"].forEach(sel => {
+  $(sel).addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if(!btn) return;
+    const entry = findEntryByMeta(btn.dataset.sheet, btn.dataset.row, btn.dataset.sig);
+    if(!entry) return;
+    if(btn.dataset.act === "edit") enterEditMode(entry);
+    else if(btn.dataset.act === "del") handleDeleteEntry(entry);
   });
-  $$(".time-opt", timeMinCol).forEach(b => {
-    const on = b.dataset.v === m;
-    b.classList.toggle("active", on);
-    if(on && scrollInto) b.scrollIntoView({ block: "center" });
-  });
-}
-
-for(let h = 0; h < 24; h++){
-  const v = String(h).padStart(2, "0");
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "time-opt";
-  b.dataset.v = v;
-  b.textContent = v;
-  b.addEventListener("click", () => {
-    const cur = currentHMParts();
-    $("#jobTime").value = `${v}:${cur.m}`;
-    jobTimeTouched = true;
-    renderTimePopoverActive(false);
-  });
-  timeHourCol.appendChild(b);
-}
-for(let m = 0; m < 60; m++){
-  const v = String(m).padStart(2, "0");
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "time-opt";
-  b.dataset.v = v;
-  b.textContent = v;
-  b.addEventListener("click", () => {
-    const cur = currentHMParts();
-    $("#jobTime").value = `${cur.h}:${v}`;
-    jobTimeTouched = true;
-    renderTimePopoverActive(false);
-    timePopover.classList.add("hidden");
-  });
-  timeMinCol.appendChild(b);
-}
-
-function toggleTimePopover(e){
-  e.stopPropagation();
-  if($("#jobTime").disabled) return;
-  const willOpen = timePopover.classList.contains("hidden");
-  timePopover.classList.toggle("hidden", !willOpen);
-  if(willOpen) renderTimePopoverActive(true);
-}
-$("#btnTimePicker").addEventListener("click", toggleTimePopover);
-$("#jobTime").addEventListener("click", toggleTimePopover);
-
-document.addEventListener("click", (e) => {
-  if(!timePopover.classList.contains("hidden") && !e.target.closest(".time-wrap")){
-    timePopover.classList.add("hidden");
-  }
-});
-document.addEventListener("keydown", (e) => {
-  if(e.key === "Escape") timePopover.classList.add("hidden");
 });
 
 $("#btnJobSave").addEventListener("click", async () => {
   const st = $("#jobStatus");
-  const lines = $("#jobText").value
+  const rawLines = $("#jobText").value
     .split(/\r?\n+/)
     .map(x => x.replace(/^[-•*\s]+/, "").trim())
     .filter(Boolean);
-  const text = lines.join("\n");
   const groupVal = $("#jobGroup").value || "ops";
   st.classList.remove("err");
-  if(!lines.length){
+
+  if(!rawLines.length){
     st.textContent = "Chưa nhập nội dung.";
     st.classList.add("err");
     return;
   }
-  let chosenTime = "";
-  if(jobTimeTouched){
-    chosenTime = getJobTimeValue();
-    if(!chosenTime){
-      st.textContent = "Giờ không hợp lệ (nhập 24h dạng 00:00 đến 23:59, ví dụ 0400 hoặc 04:00).";
+
+  if(editingEntry && rawLines.length > 1){
+    st.textContent = "Khi đang sửa chỉ nhập 1 dòng. Muốn ghi thêm dòng mới hãy bấm Hủy sửa.";
+    st.classList.add("err");
+    return;
+  }
+
+  const parsedLines = [];
+  for(let i = 0; i < rawLines.length; i++){
+    const res = parseLeadingTimeLine(rawLines[i], i + 1);
+    if(!res || !res.ok){
+      st.textContent = (res && res.error) || `Dòng ${i + 1} chưa ghi giờ hợp lệ.`;
       st.classList.add("err");
       return;
     }
+    parsedLines.push(res);
   }
+
+  const normalizedText = parsedLines.map(x => `${x.gio} ${x.text}`).join("\n");
+  const btn = $("#btnJobSave");
+  btn.disabled = true;
+
+  if(editingEntry){
+    st.textContent = "Đang cập nhật và sắp xếp lại trên sổ…";
+    try{
+      const r = await api("apiUpdateEntry", {
+        sheet: editingEntry.sheet,
+        row: editingEntry.row,
+        origSig: editingEntry.sig,
+        area: $("#jobArea").value,
+        type: $("#jobType").value,
+        group: groupVal,
+        text: normalizedText
+      });
+      if(r.sheet === "defect"){
+        if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
+        if(Array.isArray(r.defects)) applyDefects(r.defects);
+      } else if(Array.isArray(r.curShiftEntries)){
+        curShiftEntries = r.curShiftEntries;
+      }
+      if(session.boot){ session.boot.writer = session.boot.person.ten; }
+      exitEditMode(true);
+      st.textContent = `Đã cập nhật mốc ${r.gio} và tự động sắp xếp lại thứ tự giờ trên Google Sheets.`;
+      markDirty();
+      saveDraft();
+      syncDraftToServer(true, false);
+    }catch(e){
+      if(handleApiError(e)) return;
+      st.textContent = "Chưa cập nhật được: " + cleanErr(e);
+      st.classList.add("err");
+      if(/Đang do|không thuộc/.test(cleanErr(e))) refreshState();
+    }
+    updateWriterUI(session.boot);
+    return;
+  }
+
   const payload = {
     area: $("#jobArea").value,
     type: $("#jobType").value,
-    time: chosenTime,
     group: groupVal,
-    text
+    text: normalizedText
   };
   const sig = JSON.stringify(payload);
   if(sig !== pendingSig){
@@ -2026,35 +2197,27 @@ $("#btnJobSave").addEventListener("click", async () => {
   }
   payload.reqId = pendingReqId;
 
-  const btn = $("#btnJobSave");
-  btn.disabled = true;
-  st.textContent = "Đang ghi vào sổ…";
+  st.textContent = "Đang ghi vào sổ và sắp xếp giờ…";
   try{
     const r = await api("apiAppend", payload);
-    const timePrefix = r.gio || formatHHMMtoH(getJobTimeValue()) || formatHHMMtoH(nowHHMM());
-    const entryLines = lines.map(line => timePrefix ? `${timePrefix} ${line}` : line);
-    if(groupVal === "defect"){
-      mergeInShiftDefects(entryLines);
-    } else if(groupVal === "job"){
-      mergeLinesIntoTextarea($("#duringJobText"), entryLines, false);
-    } else {
-      mergeLinesIntoTextarea($("#duringOpsText"), entryLines, true);
-    }
+    if(Array.isArray(r.curShiftEntries)) curShiftEntries = r.curShiftEntries;
+    if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
+    if(Array.isArray(r.defects)) applyDefects(r.defects);
+    renderDuringLists();
+
     $("#jobText").value = "";
     $("#jobGroup").value = "ops";
-    jobTimeTouched = false;
+    syncJobTypeForGroup("ops");
     pendingSig = "";
     pendingReqId = "";
-    setJobTimeValue(nowHHMM());
     if(session.boot){ session.boot.writer = session.boot.person.ten; }
-    const cnt = r.count || lines.length;
-    const rowRange = cnt > 1 ? `dòng ${r.row}–${r.row + cnt - 1} (${cnt} mục)` : `dòng ${r.row}`;
+    const cnt = r.count || parsedLines.length;
     if(r.duplicate){
-      st.textContent = `Nội dung này đã được ghi trước đó (${rowRange}), không ghi trùng.`;
+      st.textContent = `Nội dung này đã được ghi trước đó (${cnt} mục), không ghi trùng.`;
     } else if(groupVal === "defect"){
-      st.textContent = `Đã ghi khiếm khuyết vào tab Khiếm khuyết (${rowRange}) và đồng bộ vào báo cáo: ${r.ngay} · ${r.caLabel} · ${r.gio}`;
+      st.textContent = `Đã ghi ${cnt} khiếm khuyết (${r.gio}) vào tab Khiếm khuyết và tự sắp xếp giờ.`;
     } else {
-      st.textContent = `Đã ghi ${rowRange}: ${r.ngay} · ${r.caLabel} · Kíp ${r.kip} · ${r.gio}`;
+      st.textContent = `Đã ghi ${cnt} mục (${r.gio}) vào tab Công Tác và tự sắp xếp đúng thứ tự giờ.`;
     }
     markDirty();
     saveDraft();
@@ -2098,6 +2261,23 @@ $("#btnHandover").addEventListener("click", async () => {
   applyEditLock();
 });
 
+function cacheUser(person){
+  try{
+    if(person && person.ten){
+      localStorage.setItem(USER_KEY, JSON.stringify({
+        ten: person.ten,
+        kip: person.kip || "",
+        isAdmin: !!person.isAdmin
+      }));
+    }
+  }catch(e){}
+}
+function getCachedUser(){
+  try{
+    return JSON.parse(localStorage.getItem(USER_KEY) || "null");
+  }catch(e){ return null; }
+}
+
 function showLogin(msg){
   loginOverlay.classList.remove("hidden");
   loginMsg.textContent = msg || "";
@@ -2106,8 +2286,9 @@ function showLogin(msg){
 }
 function logout(msg){
   session.pin = "";
-  setBoot(null);
+  setBoot(null, true);
   localStorage.removeItem(PIN_KEY);
+  localStorage.removeItem(USER_KEY);
   $("#whoami").textContent = "Chưa đăng nhập";
   $("#btnSwitchUser").classList.add("hidden");
   updateWriterUI(null);
@@ -2128,8 +2309,9 @@ async function doLogin(){
   const oldPin = session.pin;
   session.pin = pin;
   try{
-    const b = await api("apiBoot", {});
+    const b = await api("apiBoot", { fresh: true });
     localStorage.setItem(PIN_KEY, pin);
+    cacheUser(b.person);
     loginOverlay.classList.add("hidden");
     applyBoot(b, true);
   }catch(e){
@@ -2164,18 +2346,24 @@ function resetForm(){
     const i = [...sel.options].findIndex(o => o.defaultSelected);
     sel.selectedIndex = i < 0 ? 0 : i;
   });
-  
+
   prevShiftOps = [];
   prevShiftJobs = [];
   prevShiftDefects = [];
+  prevShiftLoadedKey = "";
   $("#previousAbnormal").textContent = formatPrevCombined([], [], [], false);
-  $("#duringOpsText").value = "- " + DEFAULT_DURING_TEXT;
-  $("#duringJobText").value = "";
-  $("#duringDefectText").value = "";
+  $("#prevShiftHint").textContent = "Mở tab Ca trước để tự động tải thao tác của ca trước từ Google Sheets.";
+
+  curShiftEntries = [];
+  curShiftDefects = [];
+  editingEntry = null;
+  syncJobGroupLockForEdit();
+  $("#btnJobSave").textContent = "Ghi vào sổ công tác";
+  $("#btnCancelEdit").classList.add("hidden");
+  $("#editBanner").classList.add("hidden");
   $("#jobText").value = "";
   $("#jobGroup").value = "ops";
-  jobTimeTouched = false;
-  setJobTimeValue(nowHHMM());
+  syncJobTypeForGroup("ops");
   $("#jobStatus").textContent = "";
   $("#status").textContent = "";
   finalizedTime = "";
@@ -2191,6 +2379,7 @@ function resetForm(){
     updateCheckboxVisuals(p);
     updatePanelVisibility(p);
   });
+  renderDuringLists();
 }
 
 function applyNextStaff(b){
@@ -2211,13 +2400,9 @@ function startCurrentShift(b){
   $("#handoverPeople").value = $("#staff").value;
   applyNextStaff(b);
   applyDefects(b.defects);
-  if(Array.isArray(b.prevShiftDefects)){
-    prevShiftDefects = b.prevShiftDefects;
-    $("#previousAbnormal").textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
-  }
 
   if(b.curHandover && b.curHandover.data){
-    applySyncedShift(b.curHandover, b.curShiftOps, b.curShiftJobs);
+    applySyncedShift(b.curHandover, b.curShiftEntries || [], b.curShiftDefects || []);
     $("#handoverHint").textContent = `Đã đồng bộ dữ liệu ca hiện tại (lưu bởi ${b.curHandover.nguoiLuu} lúc ${b.curHandover.gioLuu}).`;
   } else {
     if(b.prevHandover){
@@ -2225,13 +2410,12 @@ function startCurrentShift(b){
     } else {
       $("#handoverHint").textContent = `${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ. Bạn nhập đầu ca bằng tay hoặc bấm tải lại sau.`;
     }
-    mergeShiftItemsIntoDuring(b.curShiftOps, b.curShiftJobs);
+    setCurrentShiftEntries(b.curShiftEntries || [], b.curShiftDefects || []);
   }
 
   draftLoaded = true;
   $("#draftNotice").classList.add("hidden");
   saveDraft();
-  loadPrevShiftFromServer();
   applyEditLock();
 }
 
@@ -2248,10 +2432,12 @@ function syncStaffFromServer(b){
 
 function applyBoot(b, init){
   setBoot(b, true);
+  cacheUser(b.person);
   $("#whoami").textContent = `${b.person.ten} · Kíp ${b.person.kip}`;
   $("#btnSwitchUser").classList.toggle("hidden", !(b.person && b.person.isAdmin));
   applyLists(b);
   cacheLists(b);
+  syncJobTypeForGroup($("#jobGroup").value);
   updateWriterUI(b);
   const box = $("#serverShift");
   box.textContent = `Máy chủ: ${b.now} · ${b.ctx.caLabel} · Kíp ${b.ctx.kip} đang trực`;
@@ -2266,23 +2452,19 @@ function applyBoot(b, init){
       showDraftNotice(b);
     } else {
       applyDefects(b.defects);
-      if(Array.isArray(b.prevShiftDefects)){
-        prevShiftDefects = b.prevShiftDefects;
-        $("#previousAbnormal").textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
-      }
       $("#draftNotice").classList.add("hidden");
       syncStaffFromServer(b);
 
       const otherWriting = b.writer && b.writer !== b.person.ten;
       const serverNewer = b.curHandover && b.curHandover.updatedAtMs && (b.curHandover.updatedAtMs > localUpdatedAtMs);
       if(b.curHandover && (otherWriting || serverNewer)){
-        applySyncedShift(b.curHandover, b.curShiftOps, b.curShiftJobs);
+        applySyncedShift(b.curHandover, b.curShiftEntries || [], b.curShiftDefects || []);
       } else {
         if(b.curHandover && b.curHandover.isFinal){
           finalizedTime = b.curHandover.finalizedAt || String(b.curHandover.gioLuu || "").slice(0, 5);
           updateHandoverBadge();
         }
-        mergeShiftItemsIntoDuring(b.curShiftOps, b.curShiftJobs);
+        setCurrentShiftEntries(b.curShiftEntries || [], b.curShiftDefects || []);
       }
 
       if(b.prevHandover){
@@ -2292,7 +2474,7 @@ function applyBoot(b, init){
         $("#handoverHint").textContent =
           `Đang dùng bản nháp của ca này. ${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ.`;
       }
-      loadPrevShiftFromServer();
+      saveDraft();
     }
   }
   if(draftRev !== draftSavedRev && editState().ok) syncDraftToServer(true, false);
@@ -2301,10 +2483,20 @@ function applyBoot(b, init){
 
 async function startup(){
   if(!session.pin){
+    $("#whoami").textContent = "Chưa đăng nhập";
     showLogin("");
     return;
   }
   loginOverlay.classList.add("hidden");
+  useCachedLists();
+  const cachedUser = getCachedUser();
+  if(cachedUser && cachedUser.ten){
+    $("#whoami").textContent = `${cachedUser.ten}${cachedUser.kip ? " · Kíp " + cachedUser.kip : ""} · Đang đồng bộ…`;
+    $("#btnSwitchUser").classList.toggle("hidden", !cachedUser.isAdmin);
+  } else {
+    $("#whoami").textContent = "Đang xác thực kíp trực…";
+  }
+  updateWriterUI(null);
   try{
     const b = await api("apiBoot", {});
     applyBoot(b, true);
@@ -2314,7 +2506,11 @@ async function startup(){
     useCachedLists();
     $("#serverShift").textContent = "Không kết nối được máy chủ: " + cleanErr(e);
     $("#serverShift").classList.add("err");
-    $("#whoami").textContent = "Chưa kết nối máy chủ";
+    if(cachedUser && cachedUser.ten){
+      $("#whoami").textContent = `${cachedUser.ten}${cachedUser.kip ? " · Kíp " + cachedUser.kip : ""} · Mất kết nối`;
+    } else {
+      $("#whoami").textContent = "Chưa kết nối máy chủ";
+    }
     updateWriterUI(null);
   }
 }
@@ -2692,10 +2888,16 @@ function switchTab(targetTab){
     $("#reportTitle").textContent = "BC Mail";
     $("#reportText").value = buildMailReport();
     syncDraftToServer(true, false);
+    if(prevShiftLoadedKey !== currentShiftKey()){
+      ensurePrevShiftLoaded().then(() => {
+        if(!document.querySelector('[data-page="report"]').classList.contains("hidden")){
+          $("#reportText").value = buildMailReport();
+        }
+      });
+    }
   }
-  if(targetTab === "prev") loadPrevShiftFromServer();
+  if(targetTab === "prev") loadPrevShiftFromServer(true);
   if(targetTab === "during"){
-    if(!jobTimeTouched) setJobTimeValue(nowHHMM());
     refreshState();
   }
   if(targetTab === "zalo"){
@@ -2759,9 +2961,7 @@ function saveDraft(){
     const data={
       workDate:$("#workDate").value, kip:$("#kip").value, shift:$("#shift").value,
       staff:$("#staff").value, prevShiftOps, prevShiftJobs, prevShiftDefects, currentDefects,
-      duringOpsText:$("#duringOpsText").value,
-      duringJobText:$("#duringJobText").value,
-      duringDefectText:$("#duringDefectText").value,
+      curShiftEntries, curShiftDefects,
       jobText:$("#jobText").value,
       handoverPeople:$("#handoverPeople").value,
       receivePeople:$("#receivePeople").value,
@@ -2788,10 +2988,8 @@ function loadDraft(){
       currentDefects = d.currentDefects;
       $("#issues").textContent = formatDefects(currentDefects, "sec4", false);
     }
-    if(d.duringOpsText !== undefined) $("#duringOpsText").value = d.duringOpsText;
-    else if(d.duringText !== undefined) $("#duringOpsText").value = d.duringText;
-    if(d.duringJobText !== undefined) $("#duringJobText").value = d.duringJobText;
-    if(d.duringDefectText !== undefined) $("#duringDefectText").value = d.duringDefectText;
+    if(Array.isArray(d.curShiftEntries)) curShiftEntries = d.curShiftEntries;
+    if(Array.isArray(d.curShiftDefects)) curShiftDefects = d.curShiftDefects;
     if(d.jobText !== undefined) $("#jobText").value = d.jobText;
     if(d.handoverPeople) $("#handoverPeople").value=d.handoverPeople;
     if(d.receivePeople) $("#receivePeople").value=d.receivePeople;
@@ -2800,6 +2998,7 @@ function loadDraft(){
     restorePhase(receivePhase,d.receive);
     restorePhase(handoverPhase,d.handover);
     updateHandoverBadge();
+    renderDuringLists();
     return true;
   }catch(e){return false}
 }
@@ -2828,7 +3027,7 @@ if(!draftLoaded){
   syncRoster(false);
 }
 
-$("#duringOpsText").value = appendRoutineCheckToEnd($("#duringOpsText").value);
+renderDuringLists();
 if(!$("#issues").textContent.trim()){
   $("#issues").textContent = formatDefects(currentDefects, "sec4", false);
 }
