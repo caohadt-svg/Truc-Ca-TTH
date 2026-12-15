@@ -442,7 +442,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     <div class="card">
       <div class="card-head">
         <h2 class="card-title">Nội dung trong ca</h2>
-        <button class="btn sm" type="button" id="btnReloadDuring">Tải lại từ sổ</button>
+        <button class="btn sm" type="button" id="btnReloadDuring">Tải lại</button>
       </div>
       <p class="hint" style="margin-bottom:10px">Bấm <strong>Sửa</strong> hoặc <strong>Xóa</strong> trên từng dòng nếu cần điều chỉnh.</p>
 
@@ -1921,7 +1921,7 @@ function applyPrevShiftData(prev){
   const total = prevShiftOps.length + prevShiftJobs.length + prevShiftDefects.length;
   box.textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
   hint.textContent = total
-    ? `Đã lấy ${prevShiftOps.length} thao tác, ${prevShiftJobs.length} công tác và ${prevShiftDefects.length} khiếm khuyết từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)} (tự cập nhật khi mở tab).`
+    ? `Đã lấy ${prevShiftOps.length} thao tác, ${prevShiftJobs.length} công tác và ${prevShiftDefects.length} khiếm khuyết từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`
     : `Sổ không có thao tác/công tác/khiếm khuyết nào của ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
   saveDraft();
 }
@@ -2058,9 +2058,9 @@ $("#btnCancelEdit").addEventListener("click", () => {
 $("#btnReloadDuring").addEventListener("click", async () => {
   const st = $("#jobStatus");
   st.classList.remove("err");
-  st.textContent = "Đang tải lại danh sách từ Google Sheets…";
+  st.textContent = "Đang tải lại danh sách…";
   await fullRefresh();
-  st.textContent = "Đã đồng bộ lại dữ liệu mới nhất từ Google Sheets.";
+  st.textContent = "Đã đồng bộ lại dữ liệu mới nhất.";
 });
 
 function findEntryByMeta(sheet, row, sig){
@@ -2473,7 +2473,7 @@ function applyBoot(b, init){
           `${b.prevHandover.caLabel} ngày ${vnDate(b.prevHandover.ngayCa)} (${formatPrevHandoverStatus(b.prevHandover)}); bấm "Tải lại từ giao ca trước" nếu muốn điền lại đầu ca.`;
       } else {
         $("#handoverHint").textContent =
-          `Đang dùng bản nháp của ca này. ${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ.`;
+          `${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ.`;
       }
       saveDraft();
     }
