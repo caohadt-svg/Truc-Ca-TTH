@@ -327,6 +327,26 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 .admin-check-row input[type="checkbox"]{
   width:18px;height:18px;margin:0;-webkit-appearance:checkbox!important;appearance:checkbox!important;
 }
+.seg-bar.scroll-bar{
+  display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:6px;
+}
+.seg-bar.scroll-bar .seg-btn{
+  flex:0 0 auto;white-space:nowrap;padding:7px 14px;
+}
+.admin-row.resolved{background:#f8fafc;border-color:#e2e8f0}
+.admin-row.resolved .admin-row-title{color:#64748b;text-decoration:line-through}
+.defect-check{
+  width:20px;height:20px;margin:2px 2px 0 0;flex-shrink:0;cursor:pointer;
+  -webkit-appearance:checkbox!important;appearance:checkbox!important;accent-color:var(--ok);
+}
+.badge-open{
+  display:inline-block;background:#fef2f2;color:#b91c1c;font-weight:800;
+  font-size:11.5px;padding:1px 6px;border-radius:6px;margin-right:6px;
+}
+.badge-resolved{
+  display:inline-block;background:#dcfce7;color:#166534;font-weight:800;
+  font-size:11.5px;padding:1px 6px;border-radius:6px;margin-right:6px;
+}
 
 #loginOverlay{
   position:fixed;inset:0;background:rgba(15,23,42,0.92);z-index:9999;
@@ -585,8 +605,10 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 
   <!-- TAB 7: QUẢN TRỊ (CHỈ ADMIN) -->
   <section data-page="admin" class="hidden">
-    <div class="seg-bar" id="adminSubBar">
+    <div class="seg-bar scroll-bar" id="adminSubBar">
       <button class="seg-btn active" type="button" data-admin-sub="swap">Thế ca</button>
+      <button class="seg-btn" type="button" data-admin-sub="defects">Khiếm khuyết</button>
+      <button class="seg-btn" type="button" data-admin-sub="search">Tra cứu</button>
       <button class="seg-btn" type="button" data-admin-sub="people">Nhân sự</button>
       <button class="seg-btn" type="button" data-admin-sub="zalo">Copy Zalo</button>
     </div>
@@ -621,9 +643,94 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
         </div>
         <div id="swapList" class="admin-list"></div>
       </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Thống kê thế ca theo tháng</h2>
+          <input id="swapStatsMonth" type="month" style="width:auto;min-height:36px;padding:4px 8px;font-size:14px">
+        </div>
+        <div id="swapStatsList" class="admin-list"></div>
+      </div>
     </div>
 
-    <!-- MỤC CON 2: NHÂN SỰ & PIN -->
+    <!-- MỤC CON 2: QUẢN LÝ KHIẾM KHUYẾT -->
+    <div data-admin-panel="defects" class="hidden">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Thêm khiếm khuyết mới</h2>
+          <button class="btn sm" type="button" id="btnReloadAdminDefects">Tải lại</button>
+        </div>
+        <div class="grid2">
+          <div><label class="field">Ngày phát hiện</label><input id="admDefDate" type="date"></div>
+          <div><label class="field">Hệ thống</label>
+            <select id="admDefSys">
+              <option value="Hệ thống bơm tuần hoàn">Hệ thống bơm tuần hoàn</option>
+              <option value="Hệ thống Clo">Hệ thống Clo</option>
+              <option value="Hệ thống nước hồi">Hệ thống nước hồi</option>
+            </select>
+          </div>
+        </div>
+        <div class="metric">
+          <label class="field">Nội dung khiếm khuyết</label>
+          <textarea id="admDefText" class="job-input-compact" placeholder="Nhập nội dung khiếm khuyết..."></textarea>
+        </div>
+        <button class="btn primary" type="button" id="btnAddAdminDefect" style="width:100%;margin-top:10px">Thêm khiếm khuyết</button>
+        <div id="admDefStatus" class="status" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" id="admDefListTitle">Danh sách khiếm khuyết</h2>
+        <div class="grid3">
+          <div><label class="field">Tìm từ khóa</label><input id="admDefSearch" type="text" placeholder="Gõ từ khóa lọc..."></div>
+          <div><label class="field">Hệ thống</label>
+            <select id="admDefSysFilter">
+              <option value="">Tất cả hệ thống</option>
+              <option value="Hệ thống bơm tuần hoàn">Hệ thống bơm tuần hoàn</option>
+              <option value="Hệ thống Clo">Hệ thống Clo</option>
+              <option value="Hệ thống nước hồi">Hệ thống nước hồi</option>
+            </select>
+          </div>
+          <div><label class="field">Trạng thái</label>
+            <select id="admDefStatusFilter">
+              <option value="open" selected>Đang tồn tại</option>
+              <option value="resolved">Đã xử lý</option>
+              <option value="all">Tất cả</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:8px">Tick vào ô vuông để chuyển nhanh giữa <strong>Tồn tại</strong> và <strong>Đã xử lý</strong> (tự điền ngày xử lý).</p>
+        <div id="admDefectList" class="admin-list"></div>
+      </div>
+    </div>
+
+    <!-- MỤC CON 3: TRA CỨU NHẬT KÝ CÔNG TÁC -->
+    <div data-admin-panel="search" class="hidden">
+      <div class="card">
+        <h2 class="card-title">Tra cứu nhật ký Công Tác</h2>
+        <div class="metric" style="margin-top:0">
+          <label class="field">Từ khóa (nội dung, thiết bị, kíp...)</label>
+          <input id="searchKeyword" type="text" placeholder="Ví dụ: CWP, cào rác, quay rác, châm shock...">
+        </div>
+        <div class="grid2 metric">
+          <div><label class="field">Từ ngày</label><input id="searchFrom" type="date"></div>
+          <div><label class="field">Đến ngày</label><input id="searchTo" type="date"></div>
+          <div><label class="field">Khu vực / Hệ thống</label><select id="searchArea"></select></div>
+          <div><label class="field">Phân loại công tác</label><select id="searchType"></select></div>
+        </div>
+        <button class="btn primary" type="button" id="btnRunSearch" style="width:100%;margin-top:10px">Tra cứu dữ liệu</button>
+        <div id="searchStatus" class="status" aria-live="polite"></div>
+      </div>
+
+      <div class="card hidden" id="searchResultCard">
+        <div class="card-head">
+          <h2 class="card-title" id="searchResultTitle">Kết quả tra cứu</h2>
+          <button class="btn sm success" type="button" id="btnCopySearch">Sao chép kết quả</button>
+        </div>
+        <div id="searchResultList" class="admin-list"></div>
+      </div>
+    </div>
+
+    <!-- MỤC CON 4: NHÂN SỰ & PIN -->
     <div data-admin-panel="people" class="hidden">
       <div class="card hidden" id="personFormCard">
         <h2 class="card-title" id="personFormTitle">Sửa thông tin nhân sự</h2>
@@ -744,6 +851,9 @@ let adminTodayIso = "";
 let adminLoaded = false;
 let adminShowPastSwaps = false;
 let editingPerson = null;
+let adminDefects = [];
+let adminDefectsLoaded = false;
+let adminSearchResults = [];
 
 let currentDefects = [];
 let curShiftEntries = [];
@@ -2158,6 +2268,7 @@ function applyLists(b){
   if(Array.isArray(b.phanLoai) && b.phanLoai.length) catalogTypes = b.phanLoai.slice();
   if(b.roster && Object.keys(b.roster).length) roster = b.roster;
   if(typeof refreshDuringFormFields === "function") refreshDuringFormFields();
+  if(typeof populateSearchFilters === "function") populateSearchFilters();
   if(typeof renderZaloPreview === "function" && zaloDraftRows.length) renderZaloPreview();
 }
 
@@ -2943,6 +3054,9 @@ function syncAdminVisibility(person){
     adminPeople = [];
     adminSwaps = [];
     adminLoaded = false;
+    adminDefects = [];
+    adminDefectsLoaded = false;
+    adminSearchResults = [];
     const admPage = document.querySelector('[data-page="admin"]');
     if(admPage && !admPage.classList.contains("hidden")){
       switchTab("general");
@@ -3286,6 +3400,12 @@ function switchAdminSub(sub){
   if((sub === "swap" || sub === "people") && !adminLoaded){
     loadAdminData(false);
   }
+  if(sub === "defects" && !adminDefectsLoaded){
+    loadAdminDefects(false);
+  }
+  if(sub === "search"){
+    populateSearchFilters();
+  }
 }
 $("#adminSubBar").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-admin-sub]");
@@ -3374,6 +3494,7 @@ function applyAdminPayload(d){
   adminLoaded = true;
   fillSwapPeopleDropdowns();
   renderSwapList();
+  renderSwapStats();
   renderPeopleList();
 
   if(d.roster && Object.keys(d.roster).length) roster = d.roster;
@@ -3547,6 +3668,287 @@ $("#btnSavePerson").addEventListener("click", async () => {
   btn.disabled = false;
 });
 
+/* --- Thống kê thế ca theo tháng --- */
+function renderSwapStats(){
+  const listEl = $("#swapStatsList");
+  if(!listEl) return;
+  const ym = $("#swapStatsMonth").value || (adminTodayIso || todayISO()).slice(0, 7);
+  const inMonth = adminSwaps.filter(s => String(s.ngay || "").startsWith(ym));
+  if(!inMonth.length){
+    listEl.innerHTML = `<div class="entry-empty">Tháng ${escapeHtml(ym.split("-").reverse().join("/"))} chưa có lịch thế ca nào.</div>`;
+    return;
+  }
+  const counts = {};
+  const ensure = name => (counts[name] ||= { ten: name, vang: 0, the: 0 });
+  inMonth.forEach(s => {
+    if(s.vang) ensure(s.vang).vang++;
+    if(s.the) ensure(s.the).the++;
+  });
+  const rows = Object.values(counts).sort((a, b) => (b.the + b.vang) - (a.the + a.vang) || a.ten.localeCompare(b.ten, "vi"));
+  listEl.innerHTML = rows.map(r => {
+    const parts = [];
+    if(r.the) parts.push(`Đi thế: <strong>${r.the} ca</strong>`);
+    if(r.vang) parts.push(`Nghỉ/vắng: <strong>${r.vang} ca</strong>`);
+    return `<div class="admin-row">
+      <div class="admin-row-body">
+        <div class="admin-row-title">${escapeHtml(r.ten)}</div>
+        <div class="admin-row-sub">${parts.join(" · ")}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+$("#swapStatsMonth").addEventListener("change", renderSwapStats);
+
+/* --- Quản trị Khiếm khuyết (Thêm / Tick xử lý / Xóa / Lọc) --- */
+function renderAdminDefects(){
+  const listEl = $("#admDefectList");
+  const titleEl = $("#admDefListTitle");
+  if(!listEl) return;
+  const kw = ($("#admDefSearch").value || "").normalize("NFC").trim().toLowerCase();
+  const sysFilter = $("#admDefSysFilter").value || "";
+  const stFilter = $("#admDefStatusFilter").value || "open";
+
+  const filtered = adminDefects.filter(d => {
+    if(stFilter === "open" && d.isResolved) return false;
+    if(stFilter === "resolved" && !d.isResolved) return false;
+    if(sysFilter && d.he !== sysFilter) return false;
+    if(kw){
+      const hay = [d.nd, d.he, d.ghiChu, vnDate(d.ngay)].join(" ").normalize("NFC").toLowerCase();
+      if(!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  const openCount = adminDefects.filter(d => !d.isResolved).length;
+  titleEl.textContent = `Danh sách khiếm khuyết (${filtered.length} hiển thị · ${openCount} đang tồn tại)`;
+
+  if(!filtered.length){
+    listEl.innerHTML = `<div class="entry-empty">Không có khiếm khuyết nào khớp bộ lọc.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(d => {
+    const badge = d.isResolved
+      ? `<span class="badge-resolved">Đã xử lý${d.ngayXuLy ? " " + escapeHtml(vnDate(d.ngayXuLy)) : ""}</span>`
+      : `<span class="badge-open">Tồn tại</span>`;
+    const meta = [vnDate(d.ngay), d.he, d.ghiChu].filter(Boolean).join(" · ");
+    return `<div class="admin-row${d.isResolved ? " resolved" : ""}">
+      <input type="checkbox" class="defect-check" data-toggle-def="${escapeAttr(d.sig)}" data-row="${d.row}"${d.isResolved ? " checked" : ""} title="Tick để đánh dấu Đã xử lý / Tồn tại">
+      <div class="admin-row-body">
+        <div class="admin-row-title">${badge}${escapeHtml(capitalizeFirst(d.nd))}</div>
+        <div class="admin-row-sub">${escapeHtml(meta)}</div>
+      </div>
+      <button type="button" class="entry-btn del" data-del-def="${escapeAttr(d.sig)}" data-row="${d.row}">Xóa</button>
+    </div>`;
+  }).join("");
+}
+
+function applyAdminDefectsPayload(d){
+  if(Array.isArray(d.allDefects)) adminDefects = d.allDefects;
+  adminDefectsLoaded = true;
+  renderAdminDefects();
+  if(Array.isArray(d.activeDefects)) applyDefects(d.activeDefects);
+}
+
+async function loadAdminDefects(forceMsg = true){
+  const st = $("#admDefStatus");
+  if(forceMsg){
+    st.classList.remove("err");
+    st.textContent = "Đang tải danh sách khiếm khuyết…";
+  }
+  try{
+    const d = await api("apiAdminDefects", {});
+    applyAdminDefectsPayload(d);
+    if(forceMsg) st.textContent = `Đã tải ${adminDefects.length} dòng khiếm khuyết.`;
+  }catch(e){
+    if(handleApiError(e)) return;
+    st.textContent = "Chưa tải được khiếm khuyết: " + cleanErr(e);
+    st.classList.add("err");
+  }
+}
+
+$("#btnReloadAdminDefects").addEventListener("click", () => loadAdminDefects(true));
+$("#admDefSearch").addEventListener("input", renderAdminDefects);
+$("#admDefSysFilter").addEventListener("change", renderAdminDefects);
+$("#admDefStatusFilter").addEventListener("change", renderAdminDefects);
+
+$("#btnAddAdminDefect").addEventListener("click", async () => {
+  const st = $("#admDefStatus");
+  const btn = $("#btnAddAdminDefect");
+  const ngay = $("#admDefDate").value || todayISO();
+  const he = $("#admDefSys").value;
+  const nd = capitalizeFirst($("#admDefText").value);
+  const ghiChu = "";
+  st.classList.remove("err");
+
+  if(!nd){
+    st.textContent = "Chưa nhập nội dung khiếm khuyết.";
+    st.classList.add("err");
+    return;
+  }
+
+  btn.disabled = true;
+  st.textContent = "Đang thêm vào tab Khiếm khuyết…";
+  try{
+    const d = await api("apiAdminAddDefect", { ngay, he, nd, ghiChu });
+    applyAdminDefectsPayload(d);
+    $("#admDefText").value = "";
+    st.textContent = "Đã thêm khiếm khuyết mới và đồng bộ báo cáo.";
+  }catch(e){
+    if(handleApiError(e)) return;
+    st.textContent = "Chưa thêm được: " + cleanErr(e);
+    st.classList.add("err");
+  }
+  btn.disabled = false;
+});
+
+$("#admDefectList").addEventListener("change", async (e) => {
+  const cb = e.target.closest("input[data-toggle-def]");
+  if(!cb) return;
+  const sig = cb.dataset.toggleDef;
+  const row = Number(cb.dataset.row);
+  const resolved = cb.checked;
+  const st = $("#admDefStatus");
+  st.classList.remove("err");
+  st.textContent = resolved ? "Đang đánh dấu Đã xử lý…" : "Đang chuyển lại về Tồn tại…";
+  cb.disabled = true;
+  try{
+    const d = await api("apiAdminToggleDefect", { row, origSig: sig, resolved });
+    applyAdminDefectsPayload(d);
+    st.textContent = resolved
+      ? "Đã chuyển sang Đã xử lý (tự điền ngày hôm nay) và cập nhật báo cáo."
+      : "Đã chuyển lại trạng thái Tồn tại và cập nhật báo cáo.";
+  }catch(e){
+    if(handleApiError(e)) return;
+    cb.checked = !resolved;
+    cb.disabled = false;
+    st.textContent = "Chưa cập nhật được: " + cleanErr(e);
+    st.classList.add("err");
+  }
+});
+
+$("#admDefectList").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-del-def]");
+  if(!btn) return;
+  const sig = btn.dataset.delDef;
+  const row = Number(btn.dataset.row);
+  const item = adminDefects.find(x => x.row === row && x.sig === sig) || adminDefects.find(x => x.sig === sig);
+  const label = item ? item.nd : "khiếm khuyết này";
+  if(!confirm(`Xóa hẳn "${label}" khỏi tab Khiếm khuyết?`)) return;
+
+  const st = $("#admDefStatus");
+  st.classList.remove("err");
+  st.textContent = "Đang xóa khiếm khuyết…";
+  btn.disabled = true;
+  try{
+    const d = await api("apiAdminDeleteDefect", { row, origSig: sig });
+    applyAdminDefectsPayload(d);
+    st.textContent = "Đã xóa khiếm khuyết và đồng bộ lại báo cáo.";
+  }catch(e){
+    if(handleApiError(e)) return;
+    st.textContent = "Chưa xóa được: " + cleanErr(e);
+    st.classList.add("err");
+    btn.disabled = false;
+  }
+});
+
+/* --- Tra cứu nhật ký Công Tác --- */
+function populateSearchFilters(){
+  const areaSel = $("#searchArea");
+  const typeSel = $("#searchType");
+  if(!areaSel || !typeSel) return;
+  const keepA = areaSel.value;
+  const keepT = typeSel.value;
+  const areas = catalogAreas.length ? catalogAreas : DEFAULT_ZALO_AREAS;
+  const types = catalogTypes.length ? catalogTypes : DEFAULT_ZALO_CATS;
+
+  areaSel.innerHTML = "";
+  areaSel.add(new Option("Tất cả khu vực", ""));
+  areas.filter(a => a !== "Không có công tác").forEach(a => areaSel.add(new Option(a, a)));
+  if(keepA && [...areaSel.options].some(o => o.value === keepA)) areaSel.value = keepA;
+
+  typeSel.innerHTML = "";
+  typeSel.add(new Option("Tất cả phân loại", ""));
+  types.forEach(t => typeSel.add(new Option(t, t)));
+  if(keepT && [...typeSel.options].some(o => o.value === keepT)) typeSel.value = keepT;
+}
+
+function renderSearchResults(items, totalMatched){
+  const card = $("#searchResultCard");
+  const titleEl = $("#searchResultTitle");
+  const listEl = $("#searchResultList");
+  card.classList.remove("hidden");
+  titleEl.textContent = totalMatched > items.length
+    ? `Kết quả: ${items.length}/${totalMatched} dòng gần nhất`
+    : `Kết quả tra cứu (${totalMatched} dòng)`;
+
+  if(!items.length){
+    listEl.innerHTML = `<div class="entry-empty">Không tìm thấy dòng công tác nào khớp điều kiện.</div>`;
+    return;
+  }
+  listEl.innerHTML = items.map(it => {
+    const headTag = [vnDate(it.ngay), it.gio, it.kip].filter(Boolean).join(" · ");
+    const meta = [it.ca, it.area, it.type].filter(Boolean).join(" · ");
+    return `<div class="admin-row">
+      <div class="admin-row-body">
+        <div class="admin-row-title"><span class="badge-kip">${escapeHtml(headTag)}</span>${escapeHtml(it.text)}</div>
+        <div class="admin-row-sub">${escapeHtml(meta)}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function runAdminSearch(){
+  const st = $("#searchStatus");
+  const btn = $("#btnRunSearch");
+  st.classList.remove("err");
+  btn.disabled = true;
+  st.textContent = "Đang tra cứu dữ liệu…";
+  try{
+    const r = await api("apiAdminSearchLog", {
+      keyword: $("#searchKeyword").value.trim(),
+      fromDate: $("#searchFrom").value,
+      toDate: $("#searchTo").value,
+      area: $("#searchArea").value,
+      type: $("#searchType").value
+    });
+    adminSearchResults = Array.isArray(r.items) ? r.items : [];
+    renderSearchResults(adminSearchResults, Number(r.totalMatched || adminSearchResults.length));
+    st.textContent = adminSearchResults.length
+      ? `Tìm thấy ${r.totalMatched} dòng khớp.`
+      : "Không có dữ liệu khớp điều kiện.";
+  }catch(e){
+    if(handleApiError(e)) return;
+    st.textContent = "Chưa tra cứu được: " + cleanErr(e);
+    st.classList.add("err");
+  }
+  btn.disabled = false;
+}
+
+$("#btnRunSearch").addEventListener("click", runAdminSearch);
+$("#searchKeyword").addEventListener("keydown", (e) => {
+  if(e.key === "Enter"){ e.preventDefault(); runAdminSearch(); }
+});
+
+$("#btnCopySearch").addEventListener("click", async () => {
+  const st = $("#searchStatus");
+  if(!adminSearchResults.length) return;
+  const lines = adminSearchResults.map(it =>
+    `- ${vnDate(it.ngay)} ${it.gio ? it.gio + " " : ""}[${it.kip || it.ca}${it.area ? " - " + it.area : ""}]: ${it.text}`
+  ).join("\n");
+  let ok = false;
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(lines);
+      ok = true;
+    }
+  }catch(e){}
+  st.classList.remove("err");
+  st.textContent = ok
+    ? `Đã sao chép ${adminSearchResults.length} dòng kết quả tra cứu.`
+    : "Trình duyệt chặn tự sao chép — hãy mở bằng Safari/Chrome để sao chép nhanh.";
+});
+
 /* --- Dán tin nhắn Zalo (mở thẳng cho Admin) --- */
 const ZALO_HEADER_RE = /^(báo cáo(?:\s|$|,)|kính gửi|cc:|hv trạm|i+\.\s|1\s*[-.)]\s*thao tác|2\s*[-.)]\s*công tác|3\s*[-.)]\s*khiếm khuyết|không có (?:thao tác|công tác|khiếm khuyết)\.?$)/i;
 const ZALO_TIME_START_RE = /^\s*(\d{1,2})\s*(?:[hHgG:]|giờ)\s*(\d{1,2})?(?=\s|$|[-–:.,])\s*[-–:.]?\s*(.*)$/i;
@@ -3694,10 +4096,16 @@ $("#zaloPreviewList").addEventListener("click", (e) => {
 
 function initAdminTab(){
   const cur = detectCurrentShift();
+  const today = todayISO();
   if(!$("#zaloDate").value) $("#zaloDate").value = cur.date;
   $("#zaloShift").value = cur.shift;
   if(!$("#swapDate").value) $("#swapDate").value = cur.date;
   $("#swapShift").value = String(Math.max(0, SHIFT_ORDER.indexOf(cur.shift)));
+  if(!$("#swapStatsMonth").value) $("#swapStatsMonth").value = today.slice(0, 7);
+  if(!$("#admDefDate").value) $("#admDefDate").value = today;
+  if(!$("#searchTo").value) $("#searchTo").value = today;
+  if(!$("#searchFrom").value) $("#searchFrom").value = addDaysISO(today, -30);
+  populateSearchFilters();
 }
 
 $("#btnClearZalo").addEventListener("click", () => {
