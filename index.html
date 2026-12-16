@@ -53,6 +53,9 @@ button{cursor:pointer}
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:6px 2px 0;font-size:13.5px;font-weight:700;color:#475569;
 }
+.userbar-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.btn-search-top{background:#fff7ed;border-color:#fdba74;color:#c2410c}
+.btn-search-top.active{background:var(--orange-brand);border-color:var(--orange-brand);color:#ffffff}
 
 .tabs{
   display:flex;
@@ -129,6 +132,7 @@ button{cursor:pointer}
 }
 .entry-btn.edit{color:#0369a1;border-color:#bae6fd;background:#f0f9ff}
 .entry-btn.del{color:var(--danger);border-color:#fecaca;background:#fef2f2}
+.entry-btn.done{color:#ffffff;border-color:var(--orange-brand);background:var(--orange-brand)}
 .entry-btn:disabled{opacity:.45;cursor:not-allowed}
 .entry-empty{
   border:1.5px dashed #cbd5e1;background:#f8fafc;color:#64748b;
@@ -203,7 +207,7 @@ input:focus,select:focus,textarea:focus{
 }
 textarea{min-height:105px;resize:vertical;line-height:1.45}
 textarea[readonly]{background:#f8fafc;color:#334155}
-textarea.tall{min-height:240px}
+textarea.tall{min-height:220px}
 textarea.job-input-compact{min-height:100px}
 
 .readonly-box{
@@ -279,12 +283,14 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 .btn-reset-span{grid-column:1/-1}
 
 .zalo-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.zalo-item{background:var(--soft);border:1px solid #fed7aa;border-radius:10px;padding:9px}
-.zalo-item-top{display:grid;grid-template-columns:82px 1fr 1fr 34px;gap:6px;align-items:center;margin-bottom:6px}
-.zalo-item-top input,.zalo-item-top select{min-height:36px;padding:5px 7px;font-size:13.5px}
-.zalo-del{min-height:36px;padding:0;border:1px solid #fecaca;background:#fef2f2;color:var(--danger);border-radius:8px;font-weight:800;font-size:16px}
-.zalo-item-text{min-height:38px!important;padding:6px 9px!important;font-size:14.5px!important}
-.zalo-badge{display:inline-block;font-size:11px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 6px;border-radius:6px;margin-top:4px}
+.zalo-edit-card{
+  background:var(--soft);border:1.5px solid var(--orange-brand);border-radius:10px;
+  padding:10px;display:flex;flex-direction:column;gap:8px;
+}
+.zalo-edit-grid{display:grid;grid-template-columns:84px 1fr 1fr;gap:6px}
+.zalo-edit-card input,.zalo-edit-card select{min-height:38px;padding:6px 8px;font-size:14px}
+.zalo-edit-foot{display:flex;justify-content:flex-end;gap:6px}
+.zalo-badge{display:inline-block;font-size:11px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:1px 6px;border-radius:6px;margin-left:6px}
 
 .seg-bar{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
@@ -300,7 +306,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   box-shadow:0 2px 5px rgba(234,88,12,0.28);
 }
 .seg-btn:disabled{opacity:.45;cursor:not-allowed}
-.during-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.during-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
 .during-fields.single{grid-template-columns:1fr}
 
 .admin-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
@@ -309,6 +315,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   padding:9px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;
 }
 .admin-row.past{opacity:.7;background:#f8fafc}
+.admin-row.is-editing{border-color:var(--orange-brand);background:var(--soft)}
 .admin-row-body{flex:1;min-width:0}
 .admin-row-title{font-size:14.5px;font-weight:700;color:#1e293b;line-height:1.4;word-break:break-word}
 .admin-row-sub{font-size:12.5px;color:#64748b;margin-top:2px;font-weight:600}
@@ -331,7 +338,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:6px;
 }
 .seg-bar.scroll-bar .seg-btn{
-  flex:0 0 auto;white-space:nowrap;padding:7px 14px;
+  flex:1 0 auto;white-space:nowrap;padding:7px 14px;
 }
 .admin-row.resolved{background:#f8fafc;border-color:#e2e8f0}
 .admin-row.resolved .admin-row-title{color:#64748b;text-decoration:line-through}
@@ -371,8 +378,8 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
  .num4 input{font-size:15px!important;padding:8px 1px}
  .card{padding:12px}
  .btn{font-size:13.5px;padding:8px 6px}
- .zalo-item-top{grid-template-columns:74px 1fr 34px}
- .zalo-item-top .z-cat{grid-column:1/-1}
+ .zalo-edit-grid{grid-template-columns:76px 1fr}
+ .zalo-edit-grid .z-cat{grid-column:1/-1}
 }
 </style>
 </head>
@@ -383,7 +390,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     <h2>Đăng nhập kíp trực</h2>
     <p>Trạm tuần hoàn, clo - Trạm nước lắng, hồi<br>NMNĐ Quảng Trạch</p>
     <input type="password" inputmode="numeric" id="appPin" placeholder="Nhập mã PIN của bạn" autocomplete="off">
-    <button class="btn primary" type="button" id="btnLogin" style="width:100%;min-height:46px;font-size:15px">Vào sổ trực ca</button>
+    <button class="btn primary" type="button" id="btnLogin" style="width:100%;min-height:46px;font-size:15px">Đăng nhập</button>
     <div id="loginMsg" class="login-error"></div>
   </div>
 </div>
@@ -393,7 +400,10 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
 <main class="app" id="app">
   <div class="userbar">
     <span id="whoami">Đang khởi tạo…</span>
-    <button class="btn sm hidden" type="button" id="btnSwitchUser">Đăng xuất</button>
+    <span class="userbar-actions">
+      <button class="btn sm btn-search-top hidden" type="button" id="btnOpenSearch">🔍 Tra cứu</button>
+      <button class="btn sm hidden" type="button" id="btnSwitchUser">Đăng xuất</button>
+    </span>
   </div>
 
   <div id="draftNotice" class="card notice hidden" style="margin-top:8px">
@@ -464,7 +474,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   <section data-page="prev" class="hidden">
     <div class="card">
       <h2 class="card-title">Thao tác / Công tác ca trước</h2>
-      <p class="hint" id="prevShiftHint">Đang tự động lấy thao tác của ca trước từ Google Sheets…</p>
+      <p class="hint" id="prevShiftHint">Đang tự động lấy dữ liệu ca trước…</p>
       <div id="previousAbnormal" class="readonly-box"></div>
     </div>
   </section>
@@ -481,38 +491,43 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     </div>
   </section>
 
-  <!-- TAB 4: TRONG CA -->
+  <!-- TAB 4: TRONG CA (TỐI GIẢN: 1 Ô NHẬP, TỰ NHẬN DIỆN, HIỆN Ô CHỌN KHI BẤM SỬA) -->
   <section data-page="during" class="hidden">
     <div class="card">
-      <h2 class="card-title">Ghi công tác vào nhật ký</h2>
+      <h2 class="card-title">Ghi công tác vào dữ liệu</h2>
       <p class="hint" id="serverShift">Đang lấy ca hiện tại từ máy chủ…</p>
       <div class="writer-box">
         <span id="writerText">Đang xác thực kíp trực…</span>
         <button class="btn sm hidden" type="button" id="btnClaim">Nhận quyền ghi</button>
       </div>
-      <div class="seg-bar" id="jobGroupBar" role="tablist">
-        <button class="seg-btn active" type="button" data-job-group="ops">Thao tác</button>
-        <button class="seg-btn" type="button" data-job-group="job">Công tác</button>
-        <button class="seg-btn" type="button" data-job-group="defect">Khiếm khuyết</button>
-      </div>
-      <input type="hidden" id="jobGroup" value="ops">
-      <div class="during-fields single" id="duringFieldsGrid">
-        <div id="jobAreaWrap">
-          <label class="field" id="jobAreaLabel">Khu vực / Hệ thống</label>
-          <select id="jobArea"></select>
+
+      <!-- Chỉ hiện khi bấm Sửa trên một dòng -->
+      <div id="duringEditControls" class="hidden">
+        <div class="seg-bar" id="jobGroupBar" role="tablist">
+          <button class="seg-btn active" type="button" data-job-group="ops">Thao tác</button>
+          <button class="seg-btn" type="button" data-job-group="job">Công tác</button>
+          <button class="seg-btn" type="button" data-job-group="defect">Khiếm khuyết</button>
         </div>
-        <div id="jobTypeWrap" class="hidden">
-          <label class="field">Phân loại công tác</label>
-          <select id="jobType"></select>
+        <input type="hidden" id="jobGroup" value="ops">
+        <div class="during-fields single" id="duringFieldsGrid">
+          <div id="jobAreaWrap">
+            <label class="field" id="jobAreaLabel">Khu vực / Hệ thống</label>
+            <select id="jobArea"></select>
+          </div>
+          <div id="jobTypeWrap" class="hidden">
+            <label class="field">Phân loại công tác</label>
+            <select id="jobType"></select>
+          </div>
         </div>
       </div>
-      <div class="metric">
-        <label class="field">Nội dung (bắt buộc ghi giờ ở đầu mỗi dòng)</label>
-        <textarea id="jobText" class="job-input-compact" placeholder="Ví dụ:&#10;00h00 Châm shock clo Kênh 2A&#10;00h20 Chuyển kênh châm shock Clo từ 2A qua 2B"></textarea>
+
+      <div class="metric" style="margin-top:0">
+        <label class="field">Nội dung (ghi giờ đầu mỗi dòng, có thể dán nhiều dòng hoặc khoảng giờ)</label>
+        <textarea id="jobText" class="job-input-compact" placeholder="Ví dụ:&#10;07h55-08h15 Vhv chạy lưới quay rác 1B, 2A, 2B&#10;08h30 Châm shock clo Kênh 2A"></textarea>
       </div>
       <div id="editBanner" class="edit-banner hidden"></div>
       <div class="job-actions">
-        <button class="btn primary" type="button" id="btnJobSave">Ghi vào sổ nhật ký</button>
+        <button class="btn primary" type="button" id="btnJobSave">Lưu vào dữ liệu</button>
         <button class="btn hidden" type="button" id="btnCancelEdit">Hủy sửa</button>
       </div>
       <div id="jobStatus" class="status" aria-live="polite"></div>
@@ -603,12 +618,41 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     </div>
   </section>
 
+  <!-- TRANG TRA CỨU DỮ LIỆU (MỞ CHO TẤT CẢ MỌI NGƯỜI QUA NÚT 🔍 TRA CỨU) -->
+  <section data-page="search" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Tra cứu dữ liệu</h2>
+        <button class="btn sm" type="button" id="btnCloseSearch">Quay lại</button>
+      </div>
+      <div class="metric" style="margin-top:0">
+        <label class="field">Từ khóa (không cần dấu: nội dung, thiết bị, kíp...)</label>
+        <input id="searchKeyword" type="text" placeholder="Ví dụ: CWP, cao rac, quay rac, cham shock...">
+      </div>
+      <div class="grid2 metric">
+        <div><label class="field">Từ ngày</label><input id="searchFrom" type="date"></div>
+        <div><label class="field">Đến ngày</label><input id="searchTo" type="date"></div>
+        <div><label class="field">Khu vực / Hệ thống</label><select id="searchArea"></select></div>
+        <div><label class="field">Phân loại công tác</label><select id="searchType"></select></div>
+      </div>
+      <button class="btn primary" type="button" id="btnRunSearch" style="width:100%;margin-top:10px">Tra cứu dữ liệu</button>
+      <div id="searchStatus" class="status" aria-live="polite"></div>
+    </div>
+
+    <div class="card hidden" id="searchResultCard">
+      <div class="card-head">
+        <h2 class="card-title" id="searchResultTitle">Kết quả tra cứu</h2>
+        <button class="btn sm success" type="button" id="btnCopySearch">Sao chép kết quả</button>
+      </div>
+      <div id="searchResultList" class="admin-list"></div>
+    </div>
+  </section>
+
   <!-- TAB 7: QUẢN TRỊ (CHỈ ADMIN) -->
   <section data-page="admin" class="hidden">
     <div class="seg-bar scroll-bar" id="adminSubBar">
       <button class="seg-btn active" type="button" data-admin-sub="swap">Thế ca</button>
       <button class="seg-btn" type="button" data-admin-sub="defects">Khiếm khuyết</button>
-      <button class="seg-btn" type="button" data-admin-sub="search">Tra cứu</button>
       <button class="seg-btn" type="button" data-admin-sub="people">Nhân sự</button>
       <button class="seg-btn" type="button" data-admin-sub="zalo">Copy Zalo</button>
     </div>
@@ -617,7 +661,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     <div data-admin-panel="swap">
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">Thêm lịch thế ca</h2>
+          <h2 class="card-title" id="swapFormTitle">Thêm lịch thế ca</h2>
           <button class="btn sm" type="button" id="btnReloadAdmin1">Tải lại</button>
         </div>
         <div class="grid2">
@@ -632,7 +676,10 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
           <div><label class="field">Người vắng</label><select id="swapAbsent"></select></div>
           <div><label class="field">Người thế</label><select id="swapSub"></select></div>
         </div>
-        <button class="btn primary" type="button" id="btnAddSwap" style="width:100%;margin-top:10px">Lưu lịch thế ca</button>
+        <div class="job-actions">
+          <button class="btn primary" type="button" id="btnAddSwap">Lưu lịch thế ca</button>
+          <button class="btn hidden" type="button" id="btnCancelSwap">Hủy sửa</button>
+        </div>
         <div id="swapStatus" class="status" aria-live="polite"></div>
       </div>
 
@@ -698,39 +745,12 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
             </select>
           </div>
         </div>
-        <p class="hint" style="margin-top:8px">Tick vào ô vuông để chuyển nhanh giữa <strong>Tồn tại</strong> và <strong>Đã xử lý</strong> (tự điền ngày xử lý).</p>
+        <p class="hint" style="margin-top:8px">Tick vào ô vuông để chuyển giữa <strong>Tồn tại</strong> và <strong>Đã xử lý</strong> (có hỏi xác nhận trước khi lưu).</p>
         <div id="admDefectList" class="admin-list"></div>
       </div>
     </div>
 
-    <!-- MỤC CON 3: TRA CỨU NHẬT KÝ CÔNG TÁC -->
-    <div data-admin-panel="search" class="hidden">
-      <div class="card">
-        <h2 class="card-title">Tra cứu nhật ký Công Tác</h2>
-        <div class="metric" style="margin-top:0">
-          <label class="field">Từ khóa (nội dung, thiết bị, kíp...)</label>
-          <input id="searchKeyword" type="text" placeholder="Ví dụ: CWP, cào rác, quay rác, châm shock...">
-        </div>
-        <div class="grid2 metric">
-          <div><label class="field">Từ ngày</label><input id="searchFrom" type="date"></div>
-          <div><label class="field">Đến ngày</label><input id="searchTo" type="date"></div>
-          <div><label class="field">Khu vực / Hệ thống</label><select id="searchArea"></select></div>
-          <div><label class="field">Phân loại công tác</label><select id="searchType"></select></div>
-        </div>
-        <button class="btn primary" type="button" id="btnRunSearch" style="width:100%;margin-top:10px">Tra cứu dữ liệu</button>
-        <div id="searchStatus" class="status" aria-live="polite"></div>
-      </div>
-
-      <div class="card hidden" id="searchResultCard">
-        <div class="card-head">
-          <h2 class="card-title" id="searchResultTitle">Kết quả tra cứu</h2>
-          <button class="btn sm success" type="button" id="btnCopySearch">Sao chép kết quả</button>
-        </div>
-        <div id="searchResultList" class="admin-list"></div>
-      </div>
-    </div>
-
-    <!-- MỤC CON 4: NHÂN SỰ & PIN -->
+    <!-- MỤC CON 3: NHÂN SỰ & PIN -->
     <div data-admin-panel="people" class="hidden">
       <div class="card hidden" id="personFormCard">
         <h2 class="card-title" id="personFormTitle">Sửa thông tin nhân sự</h2>
@@ -769,10 +789,10 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
       </div>
     </div>
 
-    <!-- MỤC CON 3: DÁN ZALO (MỞ THẲNG CHO ADMIN) -->
+    <!-- MỤC CON 4: COPY ZALO (THẺ GỌN NHƯ TRONG CA) -->
     <div data-admin-panel="zalo" class="hidden">
       <div class="card" id="zaloWorkBox">
-        <h2 class="card-title">Nội dung</h2>
+        <h2 class="card-title">Dán nội dung từ Zalo</h2>
         <div class="grid3">
           <div><label class="field">Ngày bắt đầu ca</label><input id="zaloDate" type="date"></div>
           <div><label class="field">Kíp trực</label>
@@ -792,17 +812,17 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
         </div>
         <div class="metric">
           <label class="field">Nội dung</label>
-          <textarea id="zaloText" class="tall"></textarea>
+          <textarea id="zaloText" class="tall" placeholder="Dán tin nhắn Zalo vào đây — máy tự tách khoảng giờ và tự phân loại..."></textarea>
         </div>
 
         <div id="zaloPreviewWrap" class="metric hidden">
-          <label class="field" id="zaloPreviewCount">Xem trước &amp; chỉnh nhanh trước khi đẩy (0 dòng)</label>
+          <label class="field" id="zaloPreviewCount">Xem trước trước khi đẩy (0 dòng)</label>
           <div id="zaloPreviewList" class="zalo-list"></div>
         </div>
 
         <div id="zaloStatus" class="status" aria-live="polite"></div>
         <div style="margin-top:10px;display:flex;gap:8px">
-          <button class="btn success" type="button" id="btnPushZalo" style="flex:1">Đẩy lên Nhật ký</button>
+          <button class="btn success" type="button" id="btnPushZalo" style="flex:1">Đẩy lên dữ liệu</button>
           <button class="btn" type="button" id="btnClearZalo">Xóa ô</button>
         </div>
       </div>
@@ -843,6 +863,23 @@ const DEFECT_SYSTEMS = [
   "Hệ thống Clo",
   "Hệ thống nước hồi"
 ];
+const DEFAULT_AREAS = [
+  "Bơm tuần hoàn CWP",
+  "Trạm dầu & CNRV",
+  "Máy cào rác",
+  "HT lưới quay rác",
+  "Hệ thống Clo",
+  "Hệ thống Trung hòa NaOH",
+  "Hệ thống Bơm hồi",
+  "Khác"
+];
+const DEFAULT_CATS = [
+  "Vận hành / Chuyển đổi",
+  "Sửa chữa / Xử lý sự cố",
+  "Bảo dưỡng định kỳ",
+  "Kiểm tra / Thí nghiệm"
+];
+
 let catalogAreas = [];
 let catalogTypes = [];
 let adminPeople = [];
@@ -851,9 +888,13 @@ let adminTodayIso = "";
 let adminLoaded = false;
 let adminShowPastSwaps = false;
 let editingPerson = null;
+let editingSwap = null;
 let adminDefects = [];
 let adminDefectsLoaded = false;
 let adminSearchResults = [];
+let zaloDraftRows = [];
+let zaloEditingIdx = -1;
+let activeMainTab = "general";
 
 let currentDefects = [];
 let curShiftEntries = [];
@@ -945,7 +986,7 @@ return `
     <select data-f="rake"><option>Dừng</option><option>Đang hoạt động</option></select>
   </div>
 
-  <div class="section-label">Bơm tuần hoàn & CNRV</div>
+  <div class="section-label">Bơm tuần hoàn &amp; CNRV</div>
   <div class="metric">
     <label class="field">Áp suất đầu đẩy bơm tuần hoàn 1A/1B/2A/2B (MPa)</label>
     <div class="head4">${U.map(u=>`<span>CWP ${u}</span>`).join("")}</div>
@@ -1006,7 +1047,7 @@ return `
     </div>
   </div>
 
-  <div class="section-label">Hệ thống xử lý & Nước hồi</div>
+  <div class="section-label">Hệ thống xử lý &amp; Nước hồi</div>
   <div class="grid2 metric">
     <div>
       <label class="field">Hệ thống trung hòa clo</label>
@@ -1100,18 +1141,13 @@ function markDirty(){
 function syncReceiveToHandover(){
   const srcEls = $$("input, select", receivePhase);
   const dstEls = $$("input, select", handoverPhase);
-
   srcEls.forEach((s, i) => {
     const d = dstEls[i];
     if(!d) return;
-    const f = d.dataset.f;
-    if(["cwpAmp", "level", "dis", "hp", "temp", "ppm", "tankA", "tankB", "naoh", "washPressure"].includes(f)){
-      return;
-    }
+    if(["cwpAmp","level","dis","hp","temp","ppm","tankA","tankB","naoh","washPressure"].includes(d.dataset.f)) return;
     if(s.type === "checkbox") d.checked = s.checked;
     else d.value = s.value;
   });
-
   updateCheckboxVisuals(handoverPhase);
   updatePanelVisibility(handoverPhase);
   saveDraft();
@@ -1119,8 +1155,7 @@ function syncReceiveToHandover(){
 
 function setupDynamicPhaseEvents(box, isReceive=false){
   ["screen","washState","chlorineState","neutral","returnPump"].forEach(f=>{
-    const el=$(`[data-f="${f}"]`,box);
-    el.addEventListener("change",()=>{
+    $(`[data-f="${f}"]`,box).addEventListener("change",()=>{
       updatePanelVisibility(box);
       if(isReceive) syncReceiveToHandover();
       markDirty();
@@ -1163,9 +1198,7 @@ function setupDynamicPhaseEvents(box, isReceive=false){
   $$('input:not([type="checkbox"])', box).forEach(el => {
     el.addEventListener("input", () => { markDirty(); saveDraft(); });
     el.addEventListener("change", () => {
-      if(el.hasAttribute("data-decimal")){
-        el.value = normalizeDotDecimal(el.value);
-      }
+      if(el.hasAttribute("data-decimal")) el.value = normalizeDotDecimal(el.value);
       markDirty();
       saveDraft();
     });
@@ -1174,7 +1207,6 @@ function setupDynamicPhaseEvents(box, isReceive=false){
 
 setupDynamicPhaseEvents(receivePhase, true);
 setupDynamicPhaseEvents(handoverPhase, false);
-
 $("#jobText").addEventListener("input", saveDraft);
 
 function todayISO(){
@@ -1190,16 +1222,10 @@ function addDaysISO(iso, days){
 function detectCurrentShift(){
   const now = new Date();
   const h = now.getHours();
-  let idx = 0;
-  let ref = now;
-  if(h >= 7 && h < 15){
-    idx = 0;
-  } else if(h >= 15 && h < 23){
-    idx = 1;
-  } else {
-    idx = 2;
-    if(h < 7) ref = new Date(now.getTime() - 86400000);
-  }
+  let idx = 0, ref = now;
+  if(h >= 7 && h < 15) idx = 0;
+  else if(h >= 15 && h < 23) idx = 1;
+  else { idx = 2; if(h < 7) ref = new Date(now.getTime() - 86400000); }
   const iso = `${ref.getFullYear()}-${String(ref.getMonth()+1).padStart(2,"0")}-${String(ref.getDate()).padStart(2,"0")}`;
   return { date: iso, shift: SHIFT_ORDER[idx] };
 }
@@ -1207,39 +1233,31 @@ function nowHHMM(){
   const d=new Date();
   return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
 }
-function formatHHMMtoH(hhmm){
-  const m = String(hhmm || "").trim().match(/^(\d{1,2}):(\d{2})$/);
-  if(!m) return "";
-  return m[1].padStart(2,"0") + "h" + m[2];
-}
-function getShiftTimeRange(){
-  return ($("#shift").value.split("|")[1] || "");
-}
+function getShiftTimeRange(){ return ($("#shift").value.split("|")[1] || ""); }
 function getShiftIndex(){
   const idx = SHIFT_ORDER.indexOf($("#shift").value);
   return idx < 0 ? 0 : idx;
 }
-function makeReqId(){
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-}
-function isPinErr(e){
-  return /^\[PIN\]/.test(String((e && e.message) || e));
-}
-function cleanErr(e){
-  return String((e && e.message) || e).replace(/^\[PIN\]\s*/, "");
-}
-function setCurrentDateIfEmpty(){
-  if($("#workDate").value) return;
-  $("#workDate").value = todayISO();
-}
+function makeReqId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function isPinErr(e){ return /^\[PIN\]/.test(String((e && e.message) || e)); }
+function cleanErr(e){ return String((e && e.message) || e).replace(/^\[PIN\]\s*/, ""); }
+function setCurrentDateIfEmpty(){ if(!$("#workDate").value) $("#workDate").value = todayISO(); }
 function syncRoster(force=false){
-  const currentKip = $("#kip").value;
-  const people = (roster[currentKip] || []).join(", ");
+  const people = (roster[$("#kip").value] || []).join(", ");
   if(force || !$("#staff").value.trim()) $("#staff").value = people;
   if(force || !$("#handoverPeople").value.trim()) $("#handoverPeople").value = people;
 }
 
-/* ====== PHÂN TÍCH GIỜ ĐẦU DÒNG & QUẢN LÝ THẺ TRONG CA ====== */
+/* ====== BỘ BẮT TỪ KHÓA KHÔNG DẤU & TÁCH KHOẢNG GIỜ DÙNG CHUNG ====== */
+function stripVn(s){
+  return String(s == null ? "" : s)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "d")
+    .toLowerCase()
+    .trim();
+}
 function capitalizeFirst(s){
   const t = String(s || "").trim();
   return t ? (t.charAt(0).toUpperCase() + t.slice(1)) : "";
@@ -1248,18 +1266,217 @@ function capitalizeLineAfterTime(line){
   const s = String(line || "").trim();
   if(!s) return "";
   const m = s.match(/^(\d{1,2}h\d{2})\s+(.*)$/i);
-  if(m) return m[1] + " " + capitalizeFirst(m[2]);
-  return capitalizeFirst(s);
+  return m ? (m[1] + " " + capitalizeFirst(m[2])) : capitalizeFirst(s);
 }
 function defectSystemName(area){
-  const s = String(area || "").normalize("NFC").trim().toLowerCase();
-  if(/clo|trung\s*h[oò]a|naoh/.test(s)) return DEFECT_SYSTEMS[1];
-  if(/hồi|bãi\s*xỉ|hcl|axit/.test(s)) return DEFECT_SYSTEMS[2];
+  const s = stripVn(area);
+  if(/clo|trung\s*hoa|naoh/.test(s)) return DEFECT_SYSTEMS[1];
+  if(/hoi|bai\s*xi|hcl|axit/.test(s)) return DEFECT_SYSTEMS[2];
   return DEFECT_SYSTEMS[0];
 }
 function isOpsTypeName(t){
-  const s = String(t || "").normalize("NFC").trim().toLowerCase();
-  return s.startsWith("vận hành") || s.includes("thao tác");
+  const s = stripVn(t);
+  return s.startsWith("van hanh") || s.includes("thao tac");
+}
+function getAreaList(){
+  const raw = catalogAreas.length ? catalogAreas : DEFAULT_AREAS;
+  return raw.filter(x => stripVn(x) !== "khong co cong tac");
+}
+function getCatList(){
+  return catalogTypes.length ? catalogTypes : DEFAULT_CATS;
+}
+
+const AREA_RULES_NODIAC = [
+  { re: /trung hoa|naoh|quat hut/, value: "Hệ thống Trung hòa NaOH" },
+  { re: /luoi quay|rua luoi/, value: "HT lưới quay rác" },
+  { re: /cao rac/, value: "Máy cào rác" },
+  { re: /(?:^|[\s,.;:()\-/])c?nrv(?=$|[\s,.;:()\-/\d])|tram dau/, value: "Trạm dầu & CNRV" },
+  { re: /bom hoi|nuoc hoi|axit|hcl|(?:^|[\s,.;:()\-/])ph(?=$|[\s,.;:()\-/=\d])|bai xi|nuoc lang/, value: "Hệ thống Bơm hồi" },
+  { re: /clo|cham shock|dinh luong|tang ap|loc nuoc bien|binh clo|nhanh cap/, value: "Hệ thống Clo" },
+  { re: /(?:^|[\s,.;:()\-/])cwp(?=$|[\s,.;:()\-/\d])|tuan hoan/, value: "Bơm tuần hoàn CWP" }
+];
+
+const CAT_RULES_NODIAC = [
+  {
+    re: /sua chua|(?:^|[\s,.;:()\-/])sua(?=$|[\s,.;:()\-/])|xu ly su co|su co|khac phuc|lap bao che|lap dat|thao hop|thao lap|(?:^|[\s,.;:()\-/])thay(?=$|[\s,.;:()\-/])|hong|qua tai|trip|(?:^|[\s,.;:()\-/])ket(?=$|[\s,.;:()\-/])|ro ri|(?:^|[\s,.;:()\-/])xi(?=$|[\s,.;:()\-/])|het axit|ko xuong|khong xuong|loi|khiem khuyet/,
+    value: "Sửa chữa / Xử lý sự cố"
+  },
+  {
+    re: /bao duong|bao tri|ve sinh|tra mo|boi tron|rua loc|xa can/,
+    value: "Bảo dưỡng định kỳ"
+  },
+  {
+    re: /kiem tra|thi nghiem|thu nghiem|chay thu|(?:^|[\s,.;:()\-/])test(?=$|[\s,.;:()\-/])|do dac|lay mau|khao sat|hieu chuan/,
+    value: "Kiểm tra / Thí nghiệm"
+  },
+  {
+    re: /chay|dung|ngung|khoi dong|dong|mo|chuyen|bat|tat|cham|xa|nhap|thu hoi|(?:^|[\s,.;:()\-/])cap(?=$|[\s,.;:()\-/])|(?:^|[\s,.;:()\-/])nap(?=$|[\s,.;:()\-/])/,
+    value: "Vận hành / Chuyển đổi"
+  }
+];
+
+function guessArea(text){
+  const s = stripVn(text);
+  const list = getAreaList();
+  for(const r of AREA_RULES_NODIAC){
+    if(r.re.test(s)){
+      if(list.includes(r.value)) return r.value;
+      const fuzzy = list.find(x => stripVn(x).includes(stripVn(r.value)));
+      if(fuzzy) return fuzzy;
+    }
+  }
+  return list.includes("Khác") ? "Khác" : (list[0] || "Khác");
+}
+
+function guessCategory(text, group){
+  const list = getCatList();
+  if(group === "defect"){
+    return list.find(x => /sua chua|su co/.test(stripVn(x))) || list[0] || "";
+  }
+  const s = stripVn(text);
+  for(const r of CAT_RULES_NODIAC){
+    if(r.re.test(s)){
+      if(list.includes(r.value)) return r.value;
+      const fuzzy = list.find(x => stripVn(x).includes(stripVn(r.value)));
+      if(fuzzy) return fuzzy;
+    }
+  }
+  if(group === "ops"){
+    return list.find(x => isOpsTypeName(x)) || list[0] || "";
+  }
+  return list.find(x => isOpsTypeName(x)) || list[0] || "";
+}
+
+function guessAutoGroup(text, sectionGroup){
+  if(sectionGroup === "defect") return "defect";
+  const s = stripVn(text);
+  const looksLikeDefect = /(?:phat hien|khiem khuyet|bi hong|bi ro ri|bi xi|bi ket|bi tham dot|mat tin hieu|mat tieng coi|qua tai|bao loi)/.test(s);
+  const looksLikeWork = /(?:sua chua|\bsua\b|khac phuc|xu ly|thay the|\bthay\b|ve sinh|bao duong|kiem tra|thao |lap )/.test(s);
+  if(looksLikeDefect && !looksLikeWork) return "defect";
+  const cat = guessCategory(text, sectionGroup || "ops");
+  return isOpsTypeName(cat) ? "ops" : "job";
+}
+
+function buildEndLineText(body){
+  const cleanBody = String(body || "")
+    .replace(/\s*\(\s*\d+\s*(?:phút|phut|p|giờ|gio|h)\s*\)\s*$/i, "")
+    .trim();
+
+  // Nhóm vận hành: đổi chạy/bật/mở/châm/khởi động -> dừng/tắt/đóng
+  const opReplacements = [
+    { re: /\b(khởi\s+động|khoi\s+dong)\b/i, rep: "dừng" },
+    { re: /\b(chạy|chay)(?:\s+(?:định\s+k[ìỳ]|dinh\s+k[iy]))?\b/i, rep: "dừng" },
+    { re: /\b(châm|cham)\b/i, rep: "dừng châm" },
+    { re: /\b(bật|bat)\b/i, rep: "tắt" },
+    { re: /\b(mở|mo)\b/i, rep: "đóng" }
+  ];
+  for(const rule of opReplacements){
+    if(rule.re.test(cleanBody)){
+      return capitalizeFirst(cleanBody.replace(rule.re, rule.rep).replace(/\s{2,}/g, " ").trim());
+    }
+  }
+
+  // Nhóm công tác khác: thêm "Hoàn thành ..."
+  const firstWord = cleanBody.split(/\s+/)[0] || "";
+  const isAcronym = firstWord.length >= 2 && firstWord === firstWord.toUpperCase();
+  const lowered = isAcronym ? cleanBody : (cleanBody.charAt(0).toLowerCase() + cleanBody.slice(1));
+  return "Hoàn thành " + lowered;
+}
+
+const SMART_HEADER_RE = /^(báo cáo(?:\s|$|,)|kính gửi|cc:|hv trạm|i+\.\s|1\s*[-.)]\s*thao tác|2\s*[-.)]\s*công tác|3\s*[-.)]\s*khiếm khuyết|không có (?:thao tác|công tác|khiếm khuyết)\.?$)/i;
+const SMART_TIME_RANGE_RE = /^\s*(\d{1,2})\s*(?:[hHgG:]|giờ)\s*(\d{1,2})?\s*(?:phút|p|')?\s*[-–—~]\s*(\d{1,2})\s*(?:[hHgG:]|giờ)\s*(\d{1,2})?\s*(?:phút|p|')?(?=\s|$|[-–:.,;])\s*[-–:.,;]?\s*(.*)$/i;
+const SMART_TIME_START_RE = /^\s*(\d{1,2})\s*(?:[hHgG:]|giờ)\s*(\d{1,2})?\s*(?:phút|p|')?(?=\s|$|[-–:.,;])\s*[-–:.,;]?\s*(.*)$/i;
+const SMART_NEW_ACTION_RE = /^(chạy|dừng|ngừng|khởi động|đóng|mở|chuyển|bật|tắt|xả|châm|vệ sinh|kiểm tra|bảo dưỡng|sửa|thay|cấp|nạp|nhà thầu|vhv)/i;
+const SMART_DANGLING_END_RE = /(,|;|:|(?:^|\s)(?:chạy|dừng|ngừng|mở|đóng|bật|tắt|và|do|vì|tại|ở|kênh|bơm|van|hệ thống))$/i;
+const SMART_SPLIT_MULTI_RE = /,\s*(?=(?:chạy|dừng|ngừng)\s+(?:lưới quay|máy cào|cào rác|châm shock|clo|bơm hồi|bơm tuần hoàn|cwp))/i;
+
+function parseSmartItems(rawText, workDate, caIndex, opts = {}){
+  const merged = [];
+  let lastTime = null;
+  let sectionGroup = "";
+
+  String(rawText || "").split(/\r?\n/).forEach(rawLine => {
+    const line = rawLine.replace(/^[-•*\s]+/, "").trim();
+    if(!line) return;
+    if(/^1\s*[-.)]\s*thao tác/i.test(line)){ sectionGroup = "ops"; return; }
+    if(/^2\s*[-.)]\s*công tác/i.test(line)){ sectionGroup = "job"; return; }
+    if(/^3\s*[-.)]\s*khiếm khuyết/i.test(line)){ sectionGroup = "defect"; return; }
+    if(SMART_HEADER_RE.test(line)) return;
+
+    const mr = line.match(SMART_TIME_RANGE_RE);
+    if(mr){
+      const h1 = Number(mr[1]), m1 = mr[2] !== undefined ? Number(mr[2]) : 0;
+      const h2 = Number(mr[3]), m2 = mr[4] !== undefined ? Number(mr[4]) : 0;
+      if(h1 <= 23 && m1 <= 59 && h2 <= 23 && m2 <= 59){
+        const t1 = { hh: h1, mm: m1, tag: `${String(h1).padStart(2,"0")}h${String(m1).padStart(2,"0")}` };
+        const t2 = { hh: h2, mm: m2, tag: `${String(h2).padStart(2,"0")}h${String(m2).padStart(2,"0")}` };
+        lastTime = t1;
+        merged.push({ time: t1, endTime: t2, sectionGroup, body: (mr[5] || "").trim() });
+        return;
+      }
+    }
+
+    const m = line.match(SMART_TIME_START_RE);
+    if(m){
+      const hh = Number(m[1]), mm = m[2] !== undefined ? Number(m[2]) : 0;
+      if(hh <= 23 && mm <= 59){
+        lastTime = { hh, mm, tag: `${String(hh).padStart(2,"0")}h${String(mm).padStart(2,"0")}` };
+        merged.push({ time: lastTime, endTime: null, sectionGroup, body: (m[3] || "").trim() });
+        return;
+      }
+    }
+
+    if(merged.length && (SMART_DANGLING_END_RE.test(merged[merged.length - 1].body) || !SMART_NEW_ACTION_RE.test(line))){
+      merged[merged.length - 1].body = (merged[merged.length - 1].body + " " + line).trim();
+    } else {
+      merged.push({ time: opts.requireTime ? null : lastTime, endTime: null, sectionGroup, body: line });
+    }
+  });
+
+  const makeRow = (tObj, bodyText, secGrp) => {
+    const text = capitalizeFirst(bodyText);
+    let itemDate = workDate;
+    let gio = "";
+    let nextDay = false;
+    if(tObj){
+      gio = tObj.tag;
+      if(caIndex === 2 && tObj.hh < 12){
+        itemDate = addDaysISO(workDate, 1);
+        nextDay = true;
+      }
+    }
+    const group = guessAutoGroup(text, secGrp);
+    const area = group === "defect" ? defectSystemName(guessArea(text)) : guessArea(text);
+    const category = guessCategory(text, group);
+    return {
+      group,
+      ngay: itemDate,
+      nextDay,
+      hh: tObj ? tObj.hh : -1,
+      mm: tObj ? tObj.mm : -1,
+      gio,
+      area,
+      category,
+      text
+    };
+  };
+
+  const items = [];
+  merged.forEach(entry => {
+    if(!entry.body) return;
+    if(entry.endTime){
+      const startBody = entry.body.replace(/\s*\(\s*\d+\s*(?:phút|phut|p|giờ|gio|h)\s*\)\s*$/i, "").trim();
+      items.push(makeRow(entry.time, startBody, entry.sectionGroup));
+      items.push(makeRow(entry.endTime, buildEndLineText(entry.body), entry.sectionGroup));
+      return;
+    }
+    entry.body.split(SMART_SPLIT_MULTI_RE).forEach(part => {
+      const clean = part.replace(/^[\s,;.-]+|[\s,;.-]+$/g, "").trim();
+      if(!clean) return;
+      items.push(makeRow(entry.time, clean, entry.sectionGroup));
+    });
+  });
+  return items;
 }
 
 function parseLeadingTimeLine(rawLine, lineNum){
@@ -1267,50 +1484,21 @@ function parseLeadingTimeLine(rawLine, lineNum){
   if(!clean) return null;
 
   const m = clean.match(/^(\d+)\s*(giờ\s*|[hHgG:])(\d*)(.*)$/i);
-  if(!m){
-    return {
-      ok: false,
-      error: `Dòng ${lineNum} chưa ghi giờ ở đầu dòng (ví dụ: 01h07 chạy bơm CWP 2A).`
-    };
-  }
-  const rawH = m[1];
-  const sep = m[2].trim().toLowerCase();
-  const rawM = m[3];
+  if(!m) return { ok: false, error: `Dòng ${lineNum} chưa ghi giờ ở đầu dòng (ví dụ: 01h07 chạy bơm CWP 2A).` };
+  const rawH = m[1], sep = m[2].trim().toLowerCase(), rawM = m[3];
   let rest = m[4] || "";
-
-  if(sep === ":" && !rawM){
-    return {
-      ok: false,
-      error: `Dòng ${lineNum} chưa ghi giờ ở đầu dòng (ví dụ: 01h07 chạy bơm CWP 2A).`
-    };
-  }
-
+  if(sep === ":" && !rawM) return { ok: false, error: `Dòng ${lineNum} chưa ghi giờ ở đầu dòng.` };
   if(rawM.length < 2 && rest && !/^[\s\-–:.,;)]/.test(rest)){
-    return {
-      ok: false,
-      error: `Dòng ${lineNum} ghi giờ chưa rõ ràng ("${rawH}${m[2]}${rawM}"). Hãy ghi dạng 01h07 rồi cách ra trước nội dung.`
-    };
+    return { ok: false, error: `Dòng ${lineNum} ghi giờ chưa rõ ràng ("${rawH}${m[2]}${rawM}").` };
   }
-
-  const hh = Number(rawH);
-  const mm = rawM ? Number(rawM) : 0;
+  const hh = Number(rawH), mm = rawM ? Number(rawM) : 0;
   if(rawH.length > 2 || rawM.length > 2 || isNaN(hh) || isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59){
-    return {
-      ok: false,
-      error: `Dòng ${lineNum} có giờ không hợp lệ ("${rawH}${m[2]}${rawM}"). Giờ phải từ 00h00 đến 23h59.`
-    };
+    return { ok: false, error: `Dòng ${lineNum} có giờ không hợp lệ ("${rawH}${m[2]}${rawM}").` };
   }
-
   rest = rest.replace(/^(?:phút|p|')(?=\s|$|[-–:.,;])/i, "");
   const text = capitalizeFirst(rest.replace(/^[\s\-–:.,;]+/, "").trim());
   const gio = String(hh).padStart(2, "0") + "h" + String(mm).padStart(2, "0");
-  if(!text){
-    return {
-      ok: false,
-      error: `Dòng ${lineNum} thiếu nội dung sau mốc giờ ${gio}.`
-    };
-  }
-
+  if(!text) return { ok: false, error: `Dòng ${lineNum} thiếu nội dung sau mốc giờ ${gio}.` };
   return { ok: true, hh, mm, gio, text };
 }
 
@@ -1329,7 +1517,7 @@ function validateTimeInShift(caIdx, hh, mm, gio, lineNum){
       const m = ((k % 1440) + 1440) % 1440;
       return String(Math.floor(m / 60)).padStart(2, "0") + "h" + String(m % 60).padStart(2, "0");
     };
-    return `Dòng ${lineNum}: mốc ${gio} không nằm trong Ca ${SHIFT_SHORT_NAMES[caIdx] || ""} (cho phép ${fmt(minKey)}–${fmt(maxKey)}). Kiểm tra lại giờ 24h.`;
+    return `Dòng ${lineNum}: mốc ${gio} không nằm trong Ca ${SHIFT_SHORT_NAMES[caIdx] || ""} (cho phép ${fmt(minKey)}–${fmt(maxKey)}).`;
   }
   return "";
 }
@@ -1342,19 +1530,16 @@ function lineSortMinutes(line, shiftIdx = getShiftIndex()){
   if(shiftIdx === 2 && hh < 12) hh += 24;
   return hh * 60 + mm;
 }
-
 function sortLinesChronological(lines, shiftIdx = getShiftIndex()){
   return (lines || [])
     .map((text, idx) => ({ text, idx, min: lineSortMinutes(text, shiftIdx) }))
     .sort((a, b) => (a.min - b.min) || (a.idx - b.idx))
     .map(x => x.text);
 }
-
 function sortEntriesChronological(entries){
   return (entries || [])
     .map((e, idx) => ({
-      e,
-      idx,
+      e, idx,
       min: (typeof e.key === "number" && !isNaN(e.key)) ? e.key : lineSortMinutes(e.gio)
     }))
     .sort((a, b) => (a.min - b.min) || ((a.e.row || 0) - (b.e.row || 0)) || (a.idx - b.idx))
@@ -1366,83 +1551,51 @@ const NO_JOB_TEXT = "Không có công tác.";
 const NO_INSHIFT_DEFECT_TEXT = "Không có khiếm khuyết trong ca.";
 
 function cleanUserLines(rawText, excludeSet){
-  return String(rawText || "")
-    .split(/\n+/)
-    .map(x => x.replace(/^[-•*\s]+/, "").trim())
-    .filter(x => x && !excludeSet.has(x.toLowerCase()));
+  return String(rawText || "").split(/\n+/).map(x => x.replace(/^[-•*\s]+/, "").trim()).filter(x => x && !excludeSet.has(x.toLowerCase()));
 }
-
 function formatOpsLines(rawText, compact=false, shiftIdx=getShiftIndex()){
   const excl = new Set([DEFAULT_DURING_TEXT.toLowerCase(), NO_OPS_TEXT.toLowerCase()]);
   const lines = sortLinesChronological(cleanUserLines(rawText, excl), shiftIdx);
   const sep = compact ? "\n" : "\n\n";
-  const out = [];
-  if(!lines.length){
-    out.push("- " + NO_OPS_TEXT);
-  } else {
-    lines.forEach(x => out.push("- " + capitalizeLineAfterTime(x)));
-  }
+  const out = lines.length ? lines.map(x => "- " + capitalizeLineAfterTime(x)) : ["- " + NO_OPS_TEXT];
   out.push("- " + DEFAULT_DURING_TEXT);
   return out.join(sep);
 }
-
 function formatJobLines(rawText, compact=false, shiftIdx=getShiftIndex()){
   const excl = new Set([NO_JOB_TEXT.toLowerCase()]);
   const lines = sortLinesChronological(cleanUserLines(rawText, excl), shiftIdx);
   const sep = compact ? "\n" : "\n\n";
-  if(!lines.length) return "- " + NO_JOB_TEXT;
-  return lines.map(x => "- " + capitalizeLineAfterTime(x)).join(sep);
+  return lines.length ? lines.map(x => "- " + capitalizeLineAfterTime(x)).join(sep) : ("- " + NO_JOB_TEXT);
 }
-
 function formatInShiftDefectLines(rawText, compact=false, shiftIdx=getShiftIndex()){
   const excl = new Set([NO_INSHIFT_DEFECT_TEXT.toLowerCase(), "không có."]);
   const lines = sortLinesChronological(cleanUserLines(rawText, excl), shiftIdx);
   const sep = compact ? "\n" : "\n\n";
-  if(!lines.length) return "- " + NO_INSHIFT_DEFECT_TEXT;
-  return lines.map(x => "- " + capitalizeLineAfterTime(x)).join(sep);
+  return lines.length ? lines.map(x => "- " + capitalizeLineAfterTime(x)).join(sep) : ("- " + NO_INSHIFT_DEFECT_TEXT);
 }
 
-function getOpsEntries(){
-  return sortEntriesChronological(curShiftEntries.filter(e => e.group === "ops"));
-}
-function getJobEntries(){
-  return sortEntriesChronological(curShiftEntries.filter(e => e.group !== "ops"));
-}
-function getDefectEntries(){
-  return sortEntriesChronological(curShiftDefects);
-}
-
+function getOpsEntries(){ return sortEntriesChronological(curShiftEntries.filter(e => e.group === "ops")); }
+function getJobEntries(){ return sortEntriesChronological(curShiftEntries.filter(e => e.group !== "ops")); }
+function getDefectEntries(){ return sortEntriesChronological(curShiftDefects); }
 function entriesToRawLines(entries){
   return (entries || []).map(e => ((e.gio ? e.gio + " " : "") + (e.text || "")).trim()).filter(Boolean).join("\n");
 }
-
-function formatOpsEntries(compact=false){
-  return formatOpsLines(entriesToRawLines(getOpsEntries()), compact);
-}
-function formatJobEntries(compact=false){
-  return formatJobLines(entriesToRawLines(getJobEntries()), compact);
-}
-function formatInShiftDefectEntries(compact=false){
-  return formatInShiftDefectLines(entriesToRawLines(getDefectEntries()), compact);
-}
+function formatOpsEntries(compact=false){ return formatOpsLines(entriesToRawLines(getOpsEntries()), compact); }
+function formatJobEntries(compact=false){ return formatJobLines(entriesToRawLines(getJobEntries()), compact); }
+function formatInShiftDefectEntries(compact=false){ return formatInShiftDefectLines(entriesToRawLines(getDefectEntries()), compact); }
 
 function formatPrevCombined(opsArr, jobsArr, defsArr, compact=false){
-  const opsRaw = (Array.isArray(opsArr) ? opsArr : []).join("\n");
-  const jobsRaw = (Array.isArray(jobsArr) ? jobsArr : []).join("\n");
-  const defsRaw = (Array.isArray(defsArr) ? defsArr : []).join("\n");
   const prevIdx = (getShiftIndex() + 2) % 3;
   const sep = compact ? "\n" : "\n\n";
-  return `3.1. Thao tác ca trước:${sep}${formatOpsLines(opsRaw, compact, prevIdx)}${sep}3.2. Công tác ca trước:${sep}${formatJobLines(jobsRaw, compact, prevIdx)}${sep}3.3. Khiếm khuyết ca trước:${sep}${formatInShiftDefectLines(defsRaw, compact, prevIdx)}`;
+  return `3.1. Thao tác ca trước:${sep}${formatOpsLines((opsArr||[]).join("\n"), compact, prevIdx)}${sep}3.2. Công tác ca trước:${sep}${formatJobLines((jobsArr||[]).join("\n"), compact, prevIdx)}${sep}3.3. Khiếm khuyết ca trước:${sep}${formatInShiftDefectLines((defsArr||[]).join("\n"), compact, prevIdx)}`;
 }
-
 function formatDuringCombined(compact=false){
   const sep = compact ? "\n" : "\n\n";
   return `1. Thao tác:${sep}${formatOpsEntries(compact)}${sep}2. Công tác:${sep}${formatJobEntries(compact)}${sep}3. Khiếm khuyết trong ca:${sep}${formatInShiftDefectEntries(compact)}`;
 }
 
-function escapeHtml(v){
-  return String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-}
+function escapeHtml(v){ return String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function escapeAttr(v){ return escapeHtml(v); }
 
 function renderEntryCardList(container, entries, emptyText, includeRoutine){
   if(!container) return;
@@ -1472,9 +1625,7 @@ function renderEntryCardList(container, entries, emptyText, includeRoutine){
       </div>`);
     });
   }
-  if(includeRoutine){
-    parts.push(`<div class="entry-routine">- ${escapeHtml(DEFAULT_DURING_TEXT)}</div>`);
-  }
+  if(includeRoutine) parts.push(`<div class="entry-routine">- ${escapeHtml(DEFAULT_DURING_TEXT)}</div>`);
   container.innerHTML = parts.join("");
 }
 
@@ -1494,86 +1645,63 @@ function vnDate(s){
   const a=String(s||"").split("-");
   return a.length===3 ? `${a[2]}/${a[1]}/${a[0]}` : s;
 }
-
 function defectBucketIndex(he){
-  const s = String(he || "").normalize("NFC").trim().toLowerCase();
-  if(/clo|trung\s*h[oò]a|naoh/.test(s)) return 1;
-  if(/hồi|bãi\s*xỉ|hcl|axit/.test(s)) return 2;
+  const s = stripVn(he);
+  if(/clo|trung\s*hoa|naoh/.test(s)) return 1;
+  if(/hoi|bai\s*xi|hcl|axit/.test(s)) return 2;
   return 0;
 }
-
 function formatDefects(list, mode="sec4", compact=false){
   const buckets = [[], [], []];
   (Array.isArray(list) ? list : []).forEach(d => {
     const nd = String(d && d.nd || "").trim();
     if(!nd) return;
-    const cap = nd.charAt(0).toUpperCase() + nd.slice(1);
-    buckets[defectBucketIndex(d.he)].push("- " + cap);
+    buckets[defectBucketIndex(d.he)].push("- " + nd.charAt(0).toUpperCase() + nd.slice(1));
   });
   const headers = mode === "secIV"
     ? ["1- Hệ thống bơm tuần hoàn:", "2- Hệ thống Clo:", "3- Hệ thống nước hồi bãi xỉ:"]
     : ["4.1- Hệ thống bơm tuần hoàn:", "4.2- Hệ thống Clo:", "4.3- Hệ thống nước hồi:"];
-
-  const groups = headers.map((h, i) => {
-    const body = buckets[i].length ? buckets[i].join("\n") : "- Không có.";
-    return h + "\n" + body;
-  });
-  return groups.join(compact ? "\n" : "\n\n");
+  return headers.map((h, i) => h + "\n" + (buckets[i].length ? buckets[i].join("\n") : "- Không có.")).join(compact ? "\n" : "\n\n");
 }
 
 function chlorineDetail(p){
-  const meter=checked(p,"meter");
-  const channel=checked(p,"channel");
-  const supply=val(p,"chlorineSupply");
-  const parts=[];
+  const meter=checked(p,"meter"), channel=checked(p,"channel"), supply=val(p,"chlorineSupply"), parts=[];
   if(supply) parts.push(`đang chạy clo nhánh cấp ${supply}`);
   if(meter.length) parts.push(`qua bộ định lượng ${meter.join(", ")}`);
   if(channel.length) parts.push(`xả châm liên tục xuống kênh ${channel.join(", ")}`);
   return parts.join(" ");
 }
-
 function boosterText(p){
   const a=checked(p,"booster");
   if(!a.length) return "";
-  if(a.includes("Không hoạt động")) return "Không hoạt động";
-  return `đang chạy bơm ${a.join(", ")}`;
+  return a.includes("Không hoạt động") ? "Không hoạt động" : `đang chạy bơm ${a.join(", ")}`;
 }
-
 function seaFilterText(p){
   const f=checked(p,"seaFilter");
   return f.length ? `Lọc ${f.join(", ")}` : "Đang dừng";
 }
-
 function washText(p){
-  const st=val(p,"washState");
-  if(st!=="run") return "Dừng / Không hoạt động";
-  const pumps=checked(p,"washPump");
-  const press=val(p,"washPressure");
+  if(val(p,"washState")!=="run") return "Dừng / Không hoạt động";
+  const pumps=checked(p,"washPump"), press=val(p,"washPressure");
   let res="Đang hoạt động";
   if(pumps.length) res+=` bơm ${pumps.join(", ")}`;
   if(press) res+=`, áp suất: ${press} MPa`;
   return res;
 }
-
 function neutralText(p){
-  const st=val(p,"neutral");
-  if(st!=="run") return "Dừng / Không hoạt động";
+  if(val(p,"neutral")!=="run") return "Dừng / Không hoạt động";
   const fans=checked(p,"neutralFan");
   return "Đang chạy" + (fans.length ? ` quạt ${fans.join(", ")}` : "");
 }
-
 function returnPumpText(p){
-  const st=val(p,"returnPump");
-  if(st!=="run") return "Ngừng";
+  if(val(p,"returnPump")!=="run") return "Ngừng";
   const pumps=checked(p,"returnPumpUnit");
   return "Đang chạy" + (pumps.length ? ` bơm ${pumps.join(", ")}` : "");
 }
-
 function hclPumpText(p){
   const pumps=checked(p,"hclPump");
   return pumps.length ? `Đang chạy bơm ${pumps.join(", ")}` : "Không hoạt động";
 }
-
 function cwpAmpLine(p){
   const cwpChecked = checked(p, "cwp");
   if(!cwpChecked.length) return "";
@@ -1587,31 +1715,20 @@ function cwpAmpLine(p){
 }
 
 function phaseText(p, isGroup=false){
-  const cwp=checked(p,"cwp");
-  const screenState=val(p,"screen");
-  const screenUnits=checked(p,"screenUnit");
-  const screen=screenState==="run"
-    ? `đang chạy lưới quay${screenUnits.length ? " "+screenUnits.join(", ") : ""}`
-    : "đang dừng";
-
+  const cwp=checked(p,"cwp"), screenUnits=checked(p,"screenUnit");
+  const screen=val(p,"screen")==="run" ? `đang chạy lưới quay${screenUnits.length ? " "+screenUnits.join(", ") : ""}` : "đang dừng";
   const isChlorineRun = val(p,"chlorineState") === "run";
   const isReturnRun = val(p,"returnPump") === "run";
-  const tankA=val(p,"tankA");
-  const tankB=val(p,"tankB");
-  const totalCyl = val(p,"totalCylinder");
-  const remainCyl = val(p,"remainingCylinder");
+  const tankA=val(p,"tankA"), tankB=val(p,"tankB"), totalCyl=val(p,"totalCylinder"), remainCyl=val(p,"remainingCylinder");
 
-  let cwpStr = cwp.length ? `chạy bơm tuần hoàn ${cwp.map(x=>"CWP "+x).join(", ")}` : "Đang dừng";
+  const cwpStr = cwp.length ? `chạy bơm tuần hoàn ${cwp.map(x=>"CWP "+x).join(", ")}` : "Đang dừng";
   let cwpDis = vals(p,"dis").map(x => x || "0").join("/");
   if(cwpDis && !cwpDis.toLowerCase().includes("mpa")) cwpDis += " MPa";
-
   let tempVals = vals(p,"temp").filter(Boolean).join("/") || "";
   if(tempVals && !tempVals.includes("°C")) tempVals += " °C";
-
   let naohStr = val(p,"naoh");
   if(naohStr && !naohStr.toLowerCase().includes("mm")) naohStr += " mm";
-
-  let tankStr = (tankA || tankB) ? `${tankA || "0"}/${tankB || "0"} mm` : "0/0 mm";
+  const tankStr = (tankA || tankB) ? `${tankA || "0"}/${tankB || "0"} mm` : "0/0 mm";
 
   const lines = [`- Hệ thống bơm tuần hoàn: ${cwpStr}`];
   const ampStr = cwpAmpLine(p);
@@ -1643,47 +1760,35 @@ function phaseText(p, isGroup=false){
 `- Khối lượng NaOH trong bể chứa: ${naohStr}`,
 `- Hệ thống bơm nước hồi: ${returnPumpText(p)}`
   );
-
-  if(isReturnRun){
-    lines.push(`- Bơm axit HCl: ${hclPumpText(p)}`);
-  }
-
+  if(isReturnRun) lines.push(`- Bơm axit HCl: ${hclPumpText(p)}`);
   lines.push(`- Mức bể nước thu hồi A/B: ${tankStr}`);
-
   if(totalCyl || remainCyl){
     lines.push(`- Tổng số bình Clo: ${totalCyl || "0"}`);
     lines.push(`- Tổng số bình Clo khả dụng: ${remainCyl || "0"}`);
   }
-
   return lines.join(isGroup ? "\n" : "\n\n");
 }
 
 function hasPhaseData(obj){
   if(!obj || typeof obj !== "object") return false;
-  const checkKeys = ["cwp","screenUnit","washPump","meter","channel","booster","seaFilter","neutralFan","returnPumpUnit","hclPump"];
-  for(const k of checkKeys){
+  for(const k of ["cwp","screenUnit","washPump","meter","channel","booster","seaFilter","neutralFan","returnPumpUnit","hclPump"]){
     if(Array.isArray(obj[k]) && obj[k].length) return true;
   }
-  const numArrKeys = ["cwpAmp","level","dis","hp","temp","oil","ppm"];
-  for(const k of numArrKeys){
+  for(const k of ["cwpAmp","level","dis","hp","temp","oil","ppm"]){
     if(Array.isArray(obj[k]) && obj[k].some(x => String(x ?? "").trim() !== "")) return true;
   }
-  const textKeys = ["washPressure","totalCylinder","remainingCylinder","naoh","tankA","tankB","chlorineSupply"];
-  for(const k of textKeys){
+  for(const k of ["washPressure","totalCylinder","remainingCylinder","naoh","tankA","tankB","chlorineSupply"]){
     if(String(obj[k] ?? "").trim() !== "") return true;
   }
   if(["screen","washState","chlorineState","neutral","returnPump"].some(k => obj[k] === "run")) return true;
   if(obj.rake && obj.rake !== "Dừng") return true;
   return false;
 }
-
 function countPhaseMeasurements(obj){
   if(!obj || typeof obj !== "object") return 0;
   let count = 0;
   ["cwpAmp","level","dis","hp","temp","ppm"].forEach(k => {
-    if(Array.isArray(obj[k])){
-      obj[k].forEach(x => { if(String(x ?? "").trim() !== "") count++; });
-    }
+    if(Array.isArray(obj[k])) obj[k].forEach(x => { if(String(x ?? "").trim() !== "") count++; });
   });
   ["tankA","tankB","naoh","washPressure"].forEach(k => {
     if(String(obj[k] ?? "").trim() !== "") count++;
@@ -1692,57 +1797,33 @@ function countPhaseMeasurements(obj){
 }
 
 function phaseObjText(obj, isGroup=false){
-  if(!hasPhaseData(obj)){
-    return "- (Chưa có dữ liệu thiết bị được lưu cho phần này.)";
-  }
+  if(!hasPhaseData(obj)) return "- (Chưa có dữ liệu thiết bị được lưu cho phần này.)";
   const arr = k => Array.isArray(obj[k]) ? obj[k] : [];
-  const str = (k, def="") => (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "")
-    ? String(obj[k]).trim().replace(/,/g, ".")
-    : def;
-  const nums = k => {
-    const a = arr(k);
-    return U.map((_, i) => normalizeDotDecimal(a[i] ?? ""));
-  };
+  const str = (k, def="") => (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") ? String(obj[k]).trim().replace(/,/g, ".") : def;
+  const nums = k => U.map((_, i) => normalizeDotDecimal(arr(k)[i] ?? ""));
 
-  const cwp = arr("cwp");
-  const screenState = str("screen", "stop");
-  const screenUnits = arr("screenUnit");
-  const screen = screenState === "run"
-    ? `đang chạy lưới quay${screenUnits.length ? " " + screenUnits.join(", ") : ""}`
-    : "đang dừng";
-
-  const washState = str("washState", "stop");
+  const cwp = arr("cwp"), screenUnits = arr("screenUnit");
+  const screen = str("screen", "stop") === "run" ? `đang chạy lưới quay${screenUnits.length ? " " + screenUnits.join(", ") : ""}` : "đang dừng";
   let washStr = "Dừng / Không hoạt động";
-  if(washState === "run"){
-    const wp = arr("washPump");
-    const pr = str("washPressure");
-    washStr = "Đang hoạt động";
-    if(wp.length) washStr += ` bơm ${wp.join(", ")}`;
-    if(pr) washStr += `, áp suất: ${pr} MPa`;
+  if(str("washState", "stop") === "run"){
+    const wp = arr("washPump"), pr = str("washPressure");
+    washStr = "Đang hoạt động" + (wp.length ? ` bơm ${wp.join(", ")}` : "") + (pr ? `, áp suất: ${pr} MPa` : "");
   }
-
   const isChlorineRun = str("chlorineState", "stop") === "run";
   const isReturnRun = str("returnPump", "stop") === "run";
-  const tankA = str("tankA");
-  const tankB = str("tankB");
-  const totalCyl = str("totalCylinder");
-  const remainCyl = str("remainingCylinder");
+  const tankA = str("tankA"), tankB = str("tankB"), totalCyl = str("totalCylinder"), remainCyl = str("remainingCylinder");
 
   const cwpStr = cwp.length ? `chạy bơm tuần hoàn ${cwp.map(x => "CWP " + x).join(", ")}` : "Đang dừng";
   let cwpDis = nums("dis").map(x => x || "0").join("/");
   if(cwpDis && !cwpDis.toLowerCase().includes("mpa")) cwpDis += " MPa";
-
   let tempVals = nums("temp").filter(Boolean).join("/") || "";
   if(tempVals && !tempVals.includes("°C")) tempVals += " °C";
-
   let naohStr = str("naoh");
   if(naohStr && !naohStr.toLowerCase().includes("mm")) naohStr += " mm";
-
   const tankStr = (tankA || tankB) ? `${tankA || "0"}/${tankB || "0"} mm` : "0/0 mm";
 
   const lines = [`- Hệ thống bơm tuần hoàn: ${cwpStr}`];
-  const amps = arr("cwpAmp");
-  const ampParts = [];
+  const amps = arr("cwpAmp"), ampParts = [];
   cwp.forEach(u => {
     const idx = U.indexOf(u);
     const v = idx >= 0 ? normalizeDotDecimal(amps[idx] ?? "") : "";
@@ -1751,7 +1832,6 @@ function phaseObjText(obj, isGroup=false){
   if(ampParts.length) lines.push(`- Dòng điện làm việc bơm tuần hoàn: ${ampParts.join(", ")}`);
 
   const oilPumps = U.map((_, i) => (arr("oilPump")[i] || "A"));
-
   lines.push(
 `- Mức nước đầu kênh 1A/1B/2A/2B: ${nums("level").join("/")} m`,
 `- Tình trạng hoạt động của lưới quay: ${screen}`,
@@ -1765,84 +1845,46 @@ function phaseObjText(obj, isGroup=false){
   );
 
   if(isChlorineRun){
-    const supply = str("chlorineSupply");
-    const meter = arr("meter");
-    const channel = arr("channel");
-    const cParts = [];
+    const supply = str("chlorineSupply"), meter = arr("meter"), channel = arr("channel"), cParts = [];
     if(supply) cParts.push(`đang chạy clo nhánh cấp ${supply}`);
     if(meter.length) cParts.push(`qua bộ định lượng ${meter.join(", ")}`);
     if(channel.length) cParts.push(`xả châm liên tục xuống kênh ${channel.join(", ")}`);
-
     const booster = arr("booster");
     const boosterStr = !booster.length ? "" : (booster.includes("Không hoạt động") ? "Không hoạt động" : `đang chạy bơm ${booster.join(", ")}`);
     const seaFilter = arr("seaFilter");
-    const seaFilterStr = seaFilter.length ? `Lọc ${seaFilter.join(", ")}` : "Đang dừng";
-
     lines.push(`- Hệ thống nhà clo: ${cParts.join(" ") || "Đang chạy"}`);
     lines.push(`- Bơm tăng áp nước biển: ${boosterStr}`);
-    lines.push(`- Bộ lọc nước biển A/B: ${seaFilterStr}`);
+    lines.push(`- Bộ lọc nước biển A/B: ${seaFilter.length ? `Lọc ${seaFilter.join(", ")}` : "Đang dừng"}`);
     lines.push(`- Nồng độ châm clo tại kênh 1A/1B/2A/2B: ${nums("ppm").join("/")}`);
   } else {
     lines.push(`- Hệ thống nhà clo: Dừng`);
   }
 
-  const neutralState = str("neutral", "stop");
-  const neutralFans = arr("neutralFan");
-  const neutralStr = neutralState !== "run"
-    ? "Dừng / Không hoạt động"
-    : ("Đang chạy" + (neutralFans.length ? ` quạt ${neutralFans.join(", ")}` : ""));
-
-  const returnUnits = arr("returnPumpUnit");
-  const returnStr = !isReturnRun
-    ? "Ngừng"
-    : ("Đang chạy" + (returnUnits.length ? ` bơm ${returnUnits.join(", ")}` : ""));
-
-  const hclPumps = arr("hclPump");
-  const hclStr = hclPumps.length ? `Đang chạy bơm ${hclPumps.join(", ")}` : "Không hoạt động";
+  const neutralStr = str("neutral", "stop") !== "run" ? "Dừng / Không hoạt động" : ("Đang chạy" + (arr("neutralFan").length ? ` quạt ${arr("neutralFan").join(", ")}` : ""));
+  const returnStr = !isReturnRun ? "Ngừng" : ("Đang chạy" + (arr("returnPumpUnit").length ? ` bơm ${arr("returnPumpUnit").join(", ")}` : ""));
+  const hclStr = arr("hclPump").length ? `Đang chạy bơm ${arr("hclPump").join(", ")}` : "Không hoạt động";
 
   lines.push(
 `- Hệ thống trung hòa clo: ${neutralStr}`,
 `- Khối lượng NaOH trong bể chứa: ${naohStr}`,
 `- Hệ thống bơm nước hồi: ${returnStr}`
   );
-
-  if(isReturnRun){
-    lines.push(`- Bơm axit HCl: ${hclStr}`);
-  }
-
+  if(isReturnRun) lines.push(`- Bơm axit HCl: ${hclStr}`);
   lines.push(`- Mức bể nước thu hồi A/B: ${tankStr}`);
-
   if(totalCyl || remainCyl){
     lines.push(`- Tổng số bình Clo: ${totalCyl || "0"}`);
     lines.push(`- Tổng số bình Clo khả dụng: ${remainCyl || "0"}`);
   }
-
   return lines.join(isGroup ? "\n" : "\n\n");
 }
 
 function buildHistoricalMailReport(d, handoverSource){
-  const shiftSpec = SHIFT_ORDER[d.caIndex] || SHIFT_ORDER[0];
-  const [shiftName, shiftRange] = shiftSpec.split("|");
+  const [shiftName, shiftRange] = (SHIFT_ORDER[d.caIndex] || SHIFT_ORDER[0]).split("|");
   const prevIdx = (d.caIndex + 2) % 3;
-
-  const prevOpsRaw = (Array.isArray(d.prevOps) ? d.prevOps : []).join("\n");
-  const prevJobsRaw = (Array.isArray(d.prevJobs) ? d.prevJobs : []).join("\n");
-  const prevDefsRaw = (Array.isArray(d.prevDefects) ? d.prevDefects : []).join("\n");
-  const prev = `3.1. Thao tác ca trước:\n\n${formatOpsLines(prevOpsRaw, false, prevIdx)}\n\n3.2. Công tác ca trước:\n\n${formatJobLines(prevJobsRaw, false, prevIdx)}\n\n3.3. Khiếm khuyết ca trước:\n\n${formatInShiftDefectLines(prevDefsRaw, false, prevIdx)}`;
-
-  const curOpsRaw = (Array.isArray(d.curOps) ? d.curOps : []).join("\n");
-  const curJobsRaw = (Array.isArray(d.curJobs) ? d.curJobs : []).join("\n");
-  const curDefsRaw = (Array.isArray(d.curDefects) ? d.curDefects : []).join("\n");
-  const during = `1. Thao tác:\n\n${formatOpsLines(curOpsRaw, false, d.caIndex)}\n\n2. Công tác:\n\n${formatJobLines(curJobsRaw, false, d.caIndex)}\n\n3. Khiếm khuyết trong ca:\n\n${formatInShiftDefectLines(curDefsRaw, false, d.caIndex)}`;
-
-  const issuesSec4 = formatDefects(d.defectsAtShift, "sec4", false);
-  const issuesSecIV = formatDefects(d.defectsAtShift, "secIV", false);
-
-  const recvObj = hasPhaseData(d.receiveData)
-    ? d.receiveData
-    : (hasPhaseData(d.prevHandoverData) ? d.prevHandoverData : null);
+  const prev = `3.1. Thao tác ca trước:\n\n${formatOpsLines((d.prevOps||[]).join("\n"), false, prevIdx)}\n\n3.2. Công tác ca trước:\n\n${formatJobLines((d.prevJobs||[]).join("\n"), false, prevIdx)}\n\n3.3. Khiếm khuyết ca trước:\n\n${formatInShiftDefectLines((d.prevDefects||[]).join("\n"), false, prevIdx)}`;
+  const during = `1. Thao tác:\n\n${formatOpsLines((d.curOps||[]).join("\n"), false, d.caIndex)}\n\n2. Công tác:\n\n${formatJobLines((d.curJobs||[]).join("\n"), false, d.caIndex)}\n\n3. Khiếm khuyết trong ca:\n\n${formatInShiftDefectLines((d.curDefects||[]).join("\n"), false, d.caIndex)}`;
+  const recvObj = hasPhaseData(d.receiveData) ? d.receiveData : (hasPhaseData(d.prevHandoverData) ? d.prevHandoverData : null);
   const handObj = handoverSource === "next" ? d.nextReceiveData : d.curHandoverData;
-
   const staff = (Array.isArray(d.staff) ? d.staff : []).join(", ");
 
   return `Kính gửi: Lãnh đạo PXVH – NMNĐ Quảng Trạch.
@@ -1865,7 +1907,7 @@ ${prev}
 
 4. Tồn tại:
 
-${issuesSec4}
+${formatDefects(d.defectsAtShift, "sec4", false)}
 
 II. Trong ca:
 
@@ -1877,7 +1919,7 @@ ${phaseObjText(handObj, false)}
 
 IV. Bất thường, khiếm khuyết, lưu ý:
 
-${issuesSecIV}
+${formatDefects(d.defectsAtShift, "secIV", false)}
 
 Giao ca: ${String(d.handoverPeople || staff).trim()}
 
@@ -1890,12 +1932,6 @@ Trân trọng./.`;
 
 function buildMailReport(){
   const [shiftName]= $("#shift").value.split("|");
-  const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
-  const issuesSec4=formatDefects(currentDefects, "sec4", false);
-  const issuesSecIV=formatDefects(currentDefects, "secIV", false);
-  const during=formatDuringCombined(false);
-  const staff=$("#staff").value.trim();
-
   return `Kính gửi: Lãnh đạo PXVH – NMNĐ Quảng Trạch.
 
            Cc: CBNV PXVH – NMNĐ Quảng Trạch.
@@ -1904,7 +1940,7 @@ HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${$("#kip").val
 
 I. Nhận ca:
 
-1. Nhân sự: ${staff}
+1. Nhân sự: ${$("#staff").value.trim()}
 
 2. Tình trạng thiết bị đầu ca:
 
@@ -1912,15 +1948,15 @@ ${phaseText(receivePhase, false)}
 
 3. Thao tác / Công tác ca trước:
 
-${prev}
+${formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false)}
 
 4. Tồn tại:
 
-${issuesSec4}
+${formatDefects(currentDefects, "sec4", false)}
 
 II. Trong ca:
 
-${during}
+${formatDuringCombined(false)}
 
 III. Giao ca:
 
@@ -1928,7 +1964,7 @@ ${phaseText(handoverPhase, false)}
 
 IV. Bất thường, khiếm khuyết, lưu ý:
 
-${issuesSecIV}
+${formatDefects(currentDefects, "secIV", false)}
 
 Giao ca: ${$("#handoverPeople").value.trim()}
 
@@ -1941,55 +1977,40 @@ Trân trọng./.`;
 
 function buildGroupReport(){
   const [shiftName, shiftHour]= $("#shift").value.split("|");
-  const prev=formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, true);
-  const issuesSec4=formatDefects(currentDefects, "sec4", true);
-  const staff=$("#staff").value.trim();
-
   return `Báo cáo TC, TKLM, MT: Tình hình thiết bị vận hành HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${$("#kip").value}) đầu ca ${shiftName} ngày ${vnDate($("#workDate").value)} (từ ${shiftHour}) như sau:
 I. Nhận ca:
-1. Nhân sự: ${staff}
+1. Nhân sự: ${$("#staff").value.trim()}
 2. Tình trạng thiết bị đầu ca:
 ${phaseText(receivePhase, true)}
 3. Thao tác / Công tác ca trước:
-${prev}
+${formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, true)}
 4. Tình trạng bất thường tồn đọng của thiết bị:
-${issuesSec4}`;
+${formatDefects(currentDefects, "sec4", true)}`;
 }
 
 function buildDuringReport(){
   const [shiftName, shiftHour]= $("#shift").value.split("|");
-  const ops = formatOpsEntries(true);
-  const jobs = formatJobEntries(true);
-  const defs = formatInShiftDefectEntries(true);
   return `Báo cáo TC, TKLM, MT: Thao tác / Công tác trong ca (Kíp ${$("#kip").value}) ca ${shiftName} ngày ${vnDate($("#workDate").value)} (từ ${shiftHour}):
 1- Thao tác:
-${ops}
+${formatOpsEntries(true)}
 2- Công tác:
-${jobs}
+${formatJobEntries(true)}
 3- Khiếm khuyết trong ca:
-${defs}`;
+${formatInShiftDefectEntries(true)}`;
 }
 
 async function copyText(text, msg){
   saveDraft();
   let ok = false;
   try{
-    if(navigator.clipboard && window.isSecureContext){
-      await navigator.clipboard.writeText(text);
-      ok = true;
-    }
+    if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); ok = true; }
   }catch(e){}
-
   if(!ok){
     const rt = $("#reportText");
     rt.value = text;
     rt.removeAttribute("readonly");
-    rt.focus();
-    rt.select();
-    rt.setSelectionRange(0, 999999);
-    try {
-      ok = document.execCommand("copy");
-    } catch(e){}
+    rt.focus(); rt.select(); rt.setSelectionRange(0, 999999);
+    try { ok = document.execCommand("copy"); } catch(e){}
     rt.setAttribute("readonly", true);
   }
   $("#status").classList.remove("err");
@@ -2010,7 +2031,6 @@ $("#copyGroupReport").addEventListener("click",async()=>{
   $("#reportText").value = content;
   await copyText(content, "Đã sao chép BC đầu ca.");
 });
-
 $("#copyDuringReport").addEventListener("click",async()=>{
   if(!confirmCopy()) return;
   const content = buildDuringReport();
@@ -2018,7 +2038,6 @@ $("#copyDuringReport").addEventListener("click",async()=>{
   $("#reportText").value = content;
   await copyText(content, "Đã sao chép BC cuối ca.");
 });
-
 $("#copyMailReport").addEventListener("click",async()=>{
   if(!confirmCopy()) return;
   await ensurePrevShiftLoaded();
@@ -2032,36 +2051,18 @@ $("#copyMailReport").addEventListener("click",async()=>{
 function renderHistoricalMailView(){
   const d = histMailData;
   const box = $("#histResultBox");
-  if(!d){
-    box.classList.add("hidden");
-    return;
-  }
-  const hasSelf = hasPhaseData(d.curHandoverData);
-  const hasNext = hasPhaseData(d.nextReceiveData);
-  const selfMeas = countPhaseMeasurements(d.curHandoverData);
-  const nextMeas = countPhaseMeasurements(d.nextReceiveData);
+  if(!d){ box.classList.add("hidden"); return; }
+  const hasSelf = hasPhaseData(d.curHandoverData), hasNext = hasPhaseData(d.nextReceiveData);
+  const selfMeas = countPhaseMeasurements(d.curHandoverData), nextMeas = countPhaseMeasurements(d.nextReceiveData);
 
   if(histHandoverSource === "next" && !hasNext && hasSelf) histHandoverSource = "self";
   if(histHandoverSource === "self" && !hasSelf && hasNext) histHandoverSource = "next";
 
-  const btnNext = $("#btnHistSrcNext");
-  const btnSelf = $("#btnHistSrcSelf");
-  const nextCaShort = (d.nextMeta && d.nextMeta.caLabel)
-    ? d.nextMeta.caLabel.replace(/\s*\([^)]*\)/, "").trim()
-    : "ca sau";
+  const btnNext = $("#btnHistSrcNext"), btnSelf = $("#btnHistSrcSelf");
+  const nextCaShort = (d.nextMeta && d.nextMeta.caLabel) ? d.nextMeta.caLabel.replace(/\s*\([^)]*\)/, "").trim() : "ca sau";
   const nextDayShort = (d.nextMeta && d.nextMeta.ngayCa) ? ` (${vnDate(d.nextMeta.ngayCa).slice(0, 5)})` : "";
   btnNext.textContent = `Giao ca: Đầu ${nextCaShort}${nextDayShort}`;
-
-  if(!hasSelf){
-    btnSelf.textContent = "Giao ca: Ca này (chưa có)";
-  } else if(selfMeas === 0){
-    btnSelf.textContent = "Giao ca: Ca này (thiếu số đo)";
-  } else if(d.curHandoverMeta && d.curHandoverMeta.isFinal){
-    btnSelf.textContent = "Giao ca: Ca này đã chốt";
-  } else {
-    btnSelf.textContent = "Giao ca: Ca này tự lưu";
-  }
-
+  btnSelf.textContent = !hasSelf ? "Giao ca: Ca này (chưa có)" : (selfMeas === 0 ? "Giao ca: Ca này (thiếu số đo)" : (d.curHandoverMeta && d.curHandoverMeta.isFinal ? "Giao ca: Ca này đã chốt" : "Giao ca: Ca này tự lưu"));
   btnNext.disabled = !hasNext;
   btnSelf.disabled = !hasSelf;
   btnNext.classList.toggle("active", histHandoverSource === "next" && hasNext);
@@ -2069,34 +2070,26 @@ function renderHistoricalMailView(){
 
   const infoParts = [];
   let isWarn = false;
-
   if(!hasPhaseData(d.receiveData)){
     if(hasPhaseData(d.prevHandoverData)){
       const pm = d.prevHandoverMeta;
       infoParts.push(`• Đầu ca: tự lấy từ giao ca của ca trước (${pm ? pm.caLabel + " ngày " + vnDate(pm.ngayCa) : "ca trước"}).`);
     } else {
-      infoParts.push("• Đầu ca: chưa có số liệu thiết bị trên sổ.");
+      infoParts.push("• Đầu ca: chưa có số liệu thiết bị trong dữ liệu.");
       isWarn = true;
     }
   }
-
   if(histHandoverSource === "next" && hasNext){
     const nm = d.nextMeta || {};
-    const extra = nextMeas === 0 ? " — chú ý: đầu ca sau cũng chưa điền đủ số đo" : "";
     if(nextMeas === 0) isWarn = true;
-    infoParts.push(`• Giao ca: đang lấy từ đầu ${nm.caLabel || "ca sau"} ngày ${vnDate(nm.ngayCa || "")} (Kíp ${nm.kip || ""}${nm.nguoiLuu ? ", " + nm.nguoiLuu + " lúc " + nm.gioLuu : ""})${extra}.`);
+    infoParts.push(`• Giao ca: đang lấy từ đầu ${nm.caLabel || "ca sau"} ngày ${vnDate(nm.ngayCa || "")} (Kíp ${nm.kip || ""}${nm.nguoiLuu ? ", " + nm.nguoiLuu + " lúc " + nm.gioLuu : ""})${nextMeas === 0 ? " — thiếu số đo" : ""}.`);
   } else if(histHandoverSource === "self" && hasSelf){
     const cm = d.curHandoverMeta || {};
     if(selfMeas === 0){
       isWarn = true;
-      if(!hasNext){
-        infoParts.push(`• Giao ca: ca này chưa điền số đo cuối ca và ${nextCaShort} chưa nhập đầu ca — chờ ca sau nhập xong rồi bấm Truy xuất lại.`);
-      } else {
-        infoParts.push("• Giao ca: đang xem bản của ca này (thiếu số đo cuối ca). Bấm sang nút Đầu ca sau để lấy đủ số liệu.");
-      }
+      infoParts.push(!hasNext ? `• Giao ca: ca này chưa điền số đo cuối ca và ${nextCaShort} chưa nhập đầu ca.` : "• Giao ca: bản ca này thiếu số đo cuối ca. Bấm nút Đầu ca sau để lấy đủ số liệu.");
     } else {
-      const stLbl = cm.isFinal ? "đã bấm Giao ca" : "bản tự lưu";
-      infoParts.push(`• Giao ca: đang lấy từ bản ca này tự ghi (${stLbl}${cm.nguoiLuu ? ", " + cm.nguoiLuu + " lúc " + cm.gioLuu : ""}).`);
+      infoParts.push(`• Giao ca: đang lấy từ bản ca này tự ghi (${cm.isFinal ? "đã bấm Giao ca" : "bản tự lưu"}${cm.nguoiLuu ? ", " + cm.nguoiLuu + " lúc " + cm.gioLuu : ""}).`);
     }
   } else {
     isWarn = true;
@@ -2111,106 +2104,61 @@ function renderHistoricalMailView(){
 }
 
 function resetHistoricalMailView(){
-  histMailData = null;
-  histHandoverSource = "next";
-  histTouched = false;
+  histMailData = null; histHandoverSource = "next"; histTouched = false;
   $("#histResultBox").classList.add("hidden");
   $("#histReportText").value = "";
-  $("#histStatus").textContent = "";
-  $("#histStatus").classList.remove("err");
+  $("#histStatus").textContent = ""; $("#histStatus").classList.remove("err");
 }
 
 $("#histDate").addEventListener("change", () => { histTouched = true; });
 $("#histShift").addEventListener("change", () => { histTouched = true; });
-
-$("#btnHistSrcNext").addEventListener("click", () => {
-  if(!histMailData || !hasPhaseData(histMailData.nextReceiveData)) return;
-  histHandoverSource = "next";
-  renderHistoricalMailView();
-});
-
-$("#btnHistSrcSelf").addEventListener("click", () => {
-  if(!histMailData || !hasPhaseData(histMailData.curHandoverData)) return;
-  histHandoverSource = "self";
-  renderHistoricalMailView();
-});
+$("#btnHistSrcNext").addEventListener("click", () => { if(histMailData && hasPhaseData(histMailData.nextReceiveData)){ histHandoverSource = "next"; renderHistoricalMailView(); } });
+$("#btnHistSrcSelf").addEventListener("click", () => { if(histMailData && hasPhaseData(histMailData.curHandoverData)){ histHandoverSource = "self"; renderHistoricalMailView(); } });
 
 $("#btnFetchHistMail").addEventListener("click", async () => {
-  const st = $("#histStatus");
-  const btn = $("#btnFetchHistMail");
-  const ngayCa = $("#histDate").value;
-  const caIndex = Number($("#histShift").value);
+  const st = $("#histStatus"), btn = $("#btnFetchHistMail");
+  const ngayCa = $("#histDate").value, caIndex = Number($("#histShift").value);
   st.classList.remove("err");
-
-  if(!session.pin){
-    st.textContent = "Chưa đăng nhập.";
-    st.classList.add("err");
-    return;
-  }
-  if(!ngayCa){
-    st.textContent = "Chưa chọn ngày bắt đầu ca.";
-    st.classList.add("err");
-    return;
-  }
-
+  if(!session.pin){ st.textContent = "Chưa đăng nhập."; st.classList.add("err"); return; }
+  if(!ngayCa){ st.textContent = "Chưa chọn ngày bắt đầu ca."; st.classList.add("err"); return; }
   btn.disabled = true;
   st.textContent = "Đang truy xuất dữ liệu…";
   try{
     const d = await api("apiShiftMailReport", { ngayCa, caIndex });
     histMailData = d;
-    const hasSelf = hasPhaseData(d.curHandoverData);
-    const hasNext = hasPhaseData(d.nextReceiveData);
-    const selfMeas = countPhaseMeasurements(d.curHandoverData);
-    const nextMeas = countPhaseMeasurements(d.nextReceiveData);
-    // Tự so sánh độ đầy đủ số đo: kíp tự ghi đủ số đo thì lấy của ca này; ghi thiếu/bỏ trống thì tự lấy đầu ca sau
-    if(hasNext && (nextMeas > selfMeas) && (selfMeas < 6 || nextMeas >= selfMeas + 5)){
-      histHandoverSource = "next";
-    } else if(hasSelf && selfMeas > 0){
-      histHandoverSource = "self";
-    } else if(hasNext){
-      histHandoverSource = "next";
-    } else {
-      histHandoverSource = "self";
-    }
+    const hasSelf = hasPhaseData(d.curHandoverData), hasNext = hasPhaseData(d.nextReceiveData);
+    const selfMeas = countPhaseMeasurements(d.curHandoverData), nextMeas = countPhaseMeasurements(d.nextReceiveData);
+    if(hasNext && (nextMeas > selfMeas) && (selfMeas < 6 || nextMeas >= selfMeas + 5)) histHandoverSource = "next";
+    else if(hasSelf && selfMeas > 0) histHandoverSource = "self";
+    else if(hasNext) histHandoverSource = "next";
+    else histHandoverSource = "self";
     renderHistoricalMailView();
     st.textContent = `Đã tạo xong BC Mail cho ${d.caLabel} ngày ${vnDate(d.ngayCa)} (Kíp ${d.kip}).`;
   }catch(e){
     if(handleApiError(e)) return;
     histMailData = null;
     $("#histResultBox").classList.add("hidden");
-    st.textContent = cleanErr(e);
-    st.classList.add("err");
+    st.textContent = cleanErr(e); st.classList.add("err");
   }
   btn.disabled = false;
 });
 
 $("#btnCopyHistMail").addEventListener("click", async () => {
-  const text = $("#histReportText").value;
-  const st = $("#histStatus");
+  const text = $("#histReportText").value, st = $("#histStatus");
   if(!text) return;
   let ok = false;
-  try{
-    if(navigator.clipboard && window.isSecureContext){
-      await navigator.clipboard.writeText(text);
-      ok = true;
-    }
-  }catch(e){}
+  try{ if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); ok = true; } }catch(e){}
   if(!ok){
     const rt = $("#histReportText");
-    rt.removeAttribute("readonly");
-    rt.focus();
-    rt.select();
-    rt.setSelectionRange(0, 999999);
+    rt.removeAttribute("readonly"); rt.focus(); rt.select(); rt.setSelectionRange(0, 999999);
     try { ok = document.execCommand("copy"); } catch(e){}
     rt.setAttribute("readonly", true);
   }
   st.classList.remove("err");
-  st.textContent = ok
-    ? `Đã sao chép BC Mail (${histMailData ? histMailData.caLabel + " ngày " + vnDate(histMailData.ngayCa) : "ca đã trực"}).`
-    : "Đã chọn toàn bộ nội dung — hãy bấm Copy.";
+  st.textContent = ok ? "Đã sao chép BC Mail." : "Đã chọn toàn bộ nội dung — hãy bấm Copy.";
 });
 
-/* ====== KẾT NỐI GOOGLE SHEETS (Apps Script) ====== */
+/* ====== KẾT NỐI DỮ LIỆU (Apps Script) ====== */
 function api(action, payload, opts = {}){
   const body = Object.assign({}, payload || {}, { pin: session.pin });
   return new Promise((resolve, reject) => {
@@ -2244,52 +2192,43 @@ function fillSelect(sel, arr){
 
 function cacheLists(b){
   try{
-    localStorage.setItem(LISTS_KEY, JSON.stringify({
-      khuVuc: b.khuVuc, phanLoai: b.phanLoai, roster: b.roster || null
-    }));
+    const cleanAreas = (b.khuVuc || []).filter(x => stripVn(x) !== "khong co cong tac");
+    localStorage.setItem(LISTS_KEY, JSON.stringify({ khuVuc: cleanAreas, phanLoai: b.phanLoai, roster: b.roster || null }));
   }catch(e){}
 }
 function useCachedLists(){
   try{
     const c = JSON.parse(localStorage.getItem(LISTS_KEY) || "null");
     if(c){
-      if(Array.isArray(c.khuVuc)) catalogAreas = c.khuVuc.slice();
+      if(Array.isArray(c.khuVuc)) catalogAreas = c.khuVuc.filter(x => stripVn(x) !== "khong co cong tac");
       if(Array.isArray(c.phanLoai)) catalogTypes = c.phanLoai.slice();
       if(c.roster) roster = c.roster;
-      if(typeof refreshDuringFormFields === "function") refreshDuringFormFields();
+      refreshDuringFormFields();
       return true;
     }
   }catch(e){}
   return false;
 }
-
 function applyLists(b){
-  if(Array.isArray(b.khuVuc) && b.khuVuc.length) catalogAreas = b.khuVuc.slice();
+  if(Array.isArray(b.khuVuc) && b.khuVuc.length) catalogAreas = b.khuVuc.filter(x => stripVn(x) !== "khong co cong tac");
   if(Array.isArray(b.phanLoai) && b.phanLoai.length) catalogTypes = b.phanLoai.slice();
   if(b.roster && Object.keys(b.roster).length) roster = b.roster;
-  if(typeof refreshDuringFormFields === "function") refreshDuringFormFields();
-  if(typeof populateSearchFilters === "function") populateSearchFilters();
-  if(typeof renderZaloPreview === "function" && zaloDraftRows.length) renderZaloPreview();
+  refreshDuringFormFields();
+  populateSearchFilters();
+  if(zaloDraftRows.length) renderZaloPreview();
 }
 
 function updateHandoverBadge(){
   const badge = $("#handoverBadge");
-  if(finalizedTime){
-    badge.textContent = `Đã giao ca lúc ${finalizedTime}`;
-    badge.classList.add("done");
-  } else {
-    badge.textContent = "Chưa giao ca";
-    badge.classList.remove("done");
-  }
+  if(finalizedTime){ badge.textContent = `Đã giao ca lúc ${finalizedTime}`; badge.classList.add("done"); }
+  else { badge.textContent = "Chưa giao ca"; badge.classList.remove("done"); }
 }
 
 function renderWriterBox(b){
   const txt = $("#writerText"), claim = $("#btnClaim"), save = $("#btnJobSave");
   claim.classList.add("hidden");
   if(!b){
-    txt.textContent = networkOffline
-      ? "Chưa kết nối máy chủ — chưa ghi được."
-      : "Đang xác thực kíp trực và đồng bộ dữ liệu…";
+    txt.textContent = networkOffline ? "Chưa kết nối máy chủ — chưa ghi được." : "Đang xác thực kíp trực và đồng bộ dữ liệu…";
     save.disabled = true;
     return;
   }
@@ -2299,7 +2238,7 @@ function renderWriterBox(b){
     return;
   }
   if(!b.writer){
-    txt.textContent = "Chưa ai giữ quyền ghi ca này. Bạn sẽ giữ quyền khi bấm Ghi.";
+    txt.textContent = "Chưa ai giữ quyền ghi ca này. Bạn sẽ giữ quyền khi bấm Lưu.";
     claim.textContent = "Nhận quyền ghi ngay";
     claim.classList.remove("hidden");
     save.disabled = false;
@@ -2321,86 +2260,54 @@ function setBoot(b, full){
   if(full) session.fullBoot = b;
   if(b) networkOffline = false;
   if(b && b.serverNowMs) clockSkewMs = b.serverNowMs - Date.now();
-  expiresAt = (b && b.eligible && b.windowEnd && b.serverNowMs)
-    ? Date.now() + (b.windowEnd - b.serverNowMs) : 0;
+  expiresAt = (b && b.eligible && b.windowEnd && b.serverNowMs) ? Date.now() + (b.windowEnd - b.serverNowMs) : 0;
 }
-
-function updateWriterUI(b){
-  renderWriterBox(b);
-  applyEditLock();
-}
-
-function draftIsCurrentShift(b){
-  return !!b && $("#workDate").value === b.ctx.ngayCa && getShiftIndex() === b.ctx.caIndex;
-}
+function updateWriterUI(b){ renderWriterBox(b); applyEditLock(); }
+function draftIsCurrentShift(b){ return !!b && $("#workDate").value === b.ctx.ngayCa && getShiftIndex() === b.ctx.caIndex; }
 
 function editState(){
   const b = session.boot;
-  if(!b) return { ok: false, canClaim: false, loading: !networkOffline,
-    reason: "Đang xác thực kíp trực và đồng bộ dữ liệu…" };
-  if(!b.eligible) return { ok: false, canClaim: false,
-    reason: `${b.person.ten} không thuộc ${b.ctx.caLabel} (Kíp ${b.ctx.kip}) — chỉ xem.` };
-  if(!draftIsCurrentShift(b)) return { ok: false, canClaim: false,
-    reason: `Đang mở dữ liệu của ${$("#shift").value.split("|")[0]} (${vnDate($("#workDate").value)}) — chỉ xem. Bấm "Mở ca mới của tôi" để thao tác ca này.` };
-  if(expiresAt && Date.now() > expiresAt) return { ok: false, canClaim: false,
-    reason: "Đã hết thời gian trong ca — chỉ xem. Giao ca chỉ lưu được trong ca." };
-  if(b.writer && b.writer !== b.person.ten) return { ok: false, canClaim: true,
-    reason: `Đang do ${b.writer} ghi — bạn chỉ xem.` };
+  if(!b) return { ok: false, canClaim: false, loading: !networkOffline, reason: "Đang xác thực kíp trực và đồng bộ dữ liệu…" };
+  if(!b.eligible) return { ok: false, canClaim: false, reason: `${b.person.ten} không thuộc ${b.ctx.caLabel} (Kíp ${b.ctx.kip}) — chỉ xem.` };
+  if(!draftIsCurrentShift(b)) return { ok: false, canClaim: false, reason: `Đang mở dữ liệu của ${$("#shift").value.split("|")[0]} (${vnDate($("#workDate").value)}) — chỉ xem. Bấm "Mở ca mới của tôi" để thao tác ca này.` };
+  if(expiresAt && Date.now() > expiresAt) return { ok: false, canClaim: false, reason: "Đã hết thời gian trong ca — chỉ xem. Giao ca chỉ lưu được trong ca." };
+  if(b.writer && b.writer !== b.person.ten) return { ok: false, canClaim: true, reason: `Đang do ${b.writer} ghi — bạn chỉ xem.` };
   return { ok: true };
 }
 
 function applyEditLock(){
   const st = editState();
   $$("input, select, textarea").forEach(el => {
-    if(el.closest && (el.closest('[data-page="admin"]') || el.closest('[data-hist-box]'))) return;
-    if(el.hasAttribute("data-hardlock")){
-      el.disabled = true;
-      return;
-    }
+    if(el.closest && (el.closest('[data-page="admin"]') || el.closest('[data-page="search"]') || el.closest('[data-hist-box]'))) return;
+    if(el.hasAttribute("data-hardlock")){ el.disabled = true; return; }
     if(el.readOnly) return;
     el.disabled = !st.ok;
   });
-  ["btnLoadHandover", "btnHandover", "btnCancelEdit"].forEach(id => {
-    const el = $("#" + id);
-    if(el) el.disabled = !st.ok;
-  });
+  ["btnLoadHandover", "btnHandover", "btnCancelEdit"].forEach(id => { const el = $("#" + id); if(el) el.disabled = !st.ok; });
   if(!st.ok){
     $("#btnJobSave").disabled = true;
     if(editingEntry) exitEditMode(false);
   }
-  syncJobGroupLockForEdit();
+  $$("#jobGroupBar [data-job-group]").forEach(btn => { btn.disabled = !st.ok; });
   renderDuringLists();
 
-  const lockBar = $("#lockBar");
-  const lockText = $("#lockText");
-  const btnRetry = $("#btnRetryNet");
-  const btnClaim2 = $("#btnClaim2");
-
+  const lockBar = $("#lockBar"), lockText = $("#lockText"), btnRetry = $("#btnRetryNet"), btnClaim2 = $("#btnClaim2");
   if(networkOffline){
-    lockBar.classList.remove("hidden", "loading");
-    lockBar.classList.add("err");
+    lockBar.classList.remove("hidden", "loading"); lockBar.classList.add("err");
     lockText.textContent = "Mất kết nối máy chủ. Kiểm tra mạng rồi bấm Thử lại.";
-    btnRetry.classList.remove("hidden");
-    btnClaim2.classList.add("hidden");
+    btnRetry.classList.remove("hidden"); btnClaim2.classList.add("hidden");
   } else if(!st.ok){
-    lockBar.classList.remove("hidden", "err");
-    lockBar.classList.toggle("loading", !!st.loading);
+    lockBar.classList.remove("hidden", "err"); lockBar.classList.toggle("loading", !!st.loading);
     lockText.textContent = st.reason;
-    btnRetry.classList.add("hidden");
-    btnClaim2.classList.toggle("hidden", !st.canClaim);
+    btnRetry.classList.add("hidden"); btnClaim2.classList.toggle("hidden", !st.canClaim);
   } else {
-    lockBar.classList.add("hidden");
-    lockBar.classList.remove("err", "loading");
-    btnRetry.classList.add("hidden");
-    btnClaim2.classList.add("hidden");
+    lockBar.classList.add("hidden"); lockBar.classList.remove("err", "loading");
+    btnRetry.classList.add("hidden"); btnClaim2.classList.add("hidden");
   }
 }
 
 function handleApiError(e){
-  if(isPinErr(e)){
-    logout(cleanErr(e));
-    return true;
-  }
+  if(isPinErr(e)){ logout(cleanErr(e)); return true; }
   return false;
 }
 
@@ -2409,11 +2316,7 @@ function applySyncedShift(h, shiftEntries, shiftDefects){
     const d = h.data;
     if(d.receive) restorePhase(receivePhase, d.receive);
     if(d.handover) restorePhase(handoverPhase, d.handover);
-    if(h.isFinal){
-      finalizedTime = h.finalizedAt || String(h.gioLuu || "").slice(0, 5);
-    } else {
-      finalizedTime = "";
-    }
+    finalizedTime = h.isFinal ? (h.finalizedAt || String(h.gioLuu || "").slice(0, 5)) : "";
     if(h.updatedAtMs) localUpdatedAtMs = h.updatedAtMs;
     updateHandoverBadge();
   }
@@ -2430,8 +2333,7 @@ async function fullRefresh(){
   }catch(e){
     if(handleApiError(e)) return;
     networkOffline = true;
-    const m = "Không kết nối được máy chủ: " + cleanErr(e);
-    box.textContent = m;
+    box.textContent = "Không kết nối được máy chủ: " + cleanErr(e);
     box.classList.add("err");
     applyEditLock();
   }
@@ -2479,11 +2381,10 @@ async function doClaim(){
     if(Array.isArray(r.defects)) applyDefects(r.defects);
     applySyncedShift(r.curHandover, r.curShiftEntries || [], r.curShiftDefects || []);
     updateWriterUI(b);
-    st.textContent = "Bạn đang giữ quyền ghi và đã đồng bộ dữ liệu ca hiện tại.";
+    st.textContent = "Bạn đang giữ quyền ghi và đã đồng bộ dữ liệu.";
   }catch(e){
     if(handleApiError(e)) return;
-    const m = "Chưa nhận được quyền ghi: " + cleanErr(e);
-    st.textContent = m;
+    st.textContent = "Chưa nhận được quyền ghi: " + cleanErr(e);
     st.classList.add("err");
   }
 }
@@ -2516,27 +2417,24 @@ $("#btnReloadDefects").addEventListener("click", async () => {
 });
 
 function formatPrevHandoverStatus(ph){
-  if(ph.isFinal === false){
-    return `bản nháp tự lưu bởi ${ph.nguoiLuu} lúc ${ph.gioLuu} — kíp trước chưa bấm Giao ca`;
-  }
-  return `đã giao ca bởi ${ph.nguoiLuu} lúc ${ph.gioLuu}`;
+  return ph.isFinal === false
+    ? `bản nháp tự lưu bởi ${ph.nguoiLuu} lúc ${ph.gioLuu} — kíp trước chưa bấm Giao ca`
+    : `đã giao ca bởi ${ph.nguoiLuu} lúc ${ph.gioLuu}`;
 }
-
 function applyPrevHandover(ph){
-  const hint = $("#handoverHint");
   const d = ph.data || {};
   if(d.handover) restorePhase(receivePhase, d.handover);
   syncReceiveToHandover();
-  hint.textContent = `Đã điền từ ${ph.caLabel} ngày ${vnDate(ph.ngayCa)} (Kíp ${ph.kip}, ${formatPrevHandoverStatus(ph)}). Kiểm tra lại số liệu thực tế trước khi dùng.`;
+  $("#handoverHint").textContent = `Đã điền từ ${ph.caLabel} ngày ${vnDate(ph.ngayCa)} (Kíp ${ph.kip}, ${formatPrevHandoverStatus(ph)}). Kiểm tra lại số liệu thực tế trước khi dùng.`;
 }
 
-async function reloadHandover(){
+$("#btnLoadHandover").addEventListener("click", async () => {
   const hint = $("#handoverHint");
   hint.textContent = "Đang tải giao ca của ca trước…";
   try{
     const r = await api("apiPrevHandover", { ngayCa: $("#workDate").value, caIndex: getShiftIndex() });
     if(!r.found){
-      hint.textContent = `${r.label} chưa lưu giao ca lên sổ. Bạn nhập đầu ca bằng tay hoặc bấm tải lại sau.`;
+      hint.textContent = `${r.label} chưa lưu giao ca vào dữ liệu. Bạn nhập đầu ca bằng tay hoặc bấm tải lại sau.`;
       return;
     }
     if(!confirm("Thay dữ liệu đầu ca đang có bằng giao ca của ca trước?")){
@@ -2551,31 +2449,22 @@ async function reloadHandover(){
     hint.textContent = "Chưa tải được giao ca: " + cleanErr(e);
     applyEditLock();
   }
-}
-$("#btnLoadHandover").addEventListener("click", reloadHandover);
+});
 
 function buildHandoverArchiveText(){
   const [shiftName, shiftHour] = $("#shift").value.split("|");
-  const staff = $("#staff").value.trim();
-  const recvEquip = phaseText(receivePhase, true);
-  const during = formatDuringCombined(true);
-  const handEquip = phaseText(handoverPhase, true);
-  const issuesSecIV = formatDefects(currentDefects, "secIV", true);
-  const handPeople = $("#handoverPeople").value.trim();
-  const recvPeople = $("#receivePeople").value.trim();
-
   return `Ngày trực: ${vnDate($("#workDate").value)} | Ca ${shiftName} (${shiftHour}) | Kíp ${$("#kip").value}
-Nhân sự trực: ${staff}
+Nhân sự trực: ${$("#staff").value.trim()}
 I. Tình trạng thiết bị đầu ca (Nhận ca):
-${recvEquip}
+${phaseText(receivePhase, true)}
 II. Diễn biến trong ca:
-${during}
+${formatDuringCombined(true)}
 III. Tình trạng thiết bị cuối ca (Giao ca):
-${handEquip}
+${phaseText(handoverPhase, true)}
 IV. Tồn tại / Khiếm khuyết & Xác nhận giao - nhận:
-${issuesSecIV}
-Giao ca: ${handPeople}
-Nhận ca: ${recvPeople}`;
+${formatDefects(currentDefects, "secIV", true)}
+Giao ca: ${$("#handoverPeople").value.trim()}
+Nhận ca: ${$("#receivePeople").value.trim()}`;
 }
 
 async function saveHandoverToServer(isFinal, opts = {}){
@@ -2587,23 +2476,19 @@ async function saveHandoverToServer(isFinal, opts = {}){
     handover: serializePhase(handoverPhase),
     handoverPeople: $("#handoverPeople").value
   };
-  const text = buildHandoverArchiveText();
   return api("apiSaveHandover", {
     ngayCa: $("#workDate").value,
     caIndex: getShiftIndex(),
     data: JSON.stringify(data),
-    text,
+    text: buildHandoverArchiveText(),
     isFinal: !!isFinal
   }, opts);
 }
 
 async function syncDraftToServer(forceImmediate = false, keepalive = false){
-  if(savingHandover || !session.pin || !session.boot) return;
-  if(draftRev === draftSavedRev) return;
-  if(!editState().ok) return;
+  if(savingHandover || !session.pin || !session.boot || draftRev === draftSavedRev || !editState().ok) return;
   const now = Date.now();
   if(!forceImmediate && lastSyncMs && (now - lastSyncMs) < SYNC_MIN_GAP_MS) return;
-
   if(syncTimer){ clearTimeout(syncTimer); syncTimer = null; }
   const rev = draftRev;
   savingHandover = true;
@@ -2612,14 +2497,10 @@ async function syncDraftToServer(forceImmediate = false, keepalive = false){
     draftSavedRev = rev;
     lastSyncMs = Date.now();
     if(r && r.updatedAtMs) localUpdatedAtMs = r.updatedAtMs;
-    if(session.boot && !session.boot.writer){
-      session.boot.writer = session.boot.person.ten;
-    }
+    if(session.boot && !session.boot.writer) session.boot.writer = session.boot.person.ten;
     saveDraft();
   }catch(e){
-    if(!handleApiError(e)){
-      if(/giữ quyền ghi|không thuộc/.test(cleanErr(e))) refreshState();
-    }
+    if(!handleApiError(e) && /giữ quyền ghi|không thuộc/.test(cleanErr(e))) refreshState();
   }
   savingHandover = false;
   if(draftRev !== draftSavedRev && session.boot && editState().ok){
@@ -2628,26 +2509,20 @@ async function syncDraftToServer(forceImmediate = false, keepalive = false){
   }
 }
 
-function currentShiftKey(){
-  return ($("#workDate").value || "") + "|" + getShiftIndex();
-}
+function currentShiftKey(){ return ($("#workDate").value || "") + "|" + getShiftIndex(); }
 
 function applyPrevShiftData(prev){
   const hint = $("#prevShiftHint");
-  const box = $("#previousAbnormal");
-  if(!prev){
-    hint.textContent = "Không lấy được dữ liệu ca trước.";
-    return;
-  }
+  if(!prev){ hint.textContent = "Không lấy được dữ liệu ca trước."; return; }
   prevShiftOps = Array.isArray(prev.thaoTac) ? prev.thaoTac : [];
   prevShiftJobs = Array.isArray(prev.congTac) ? prev.congTac : [];
   if(Array.isArray(prev.khiemKhuyet)) prevShiftDefects = prev.khiemKhuyet;
   prevShiftLoadedKey = currentShiftKey();
   const total = prevShiftOps.length + prevShiftJobs.length + prevShiftDefects.length;
-  box.textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
+  $("#previousAbnormal").textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
   hint.textContent = total
     ? `Đã lấy ${prevShiftOps.length} thao tác, ${prevShiftJobs.length} công tác và ${prevShiftDefects.length} khiếm khuyết từ ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`
-    : `Sổ không có thao tác/công tác/khiếm khuyết nào của ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
+    : `Không có dữ liệu thao tác/công tác/khiếm khuyết của ${prev.caLabel} ngày ${vnDate(prev.ngayCa)}.`;
   saveDraft();
 }
 
@@ -2657,50 +2532,34 @@ async function loadPrevShiftFromServer(force = true){
   const key = currentShiftKey();
   if(!force && prevShiftLoadedKey === key) return;
   if(prevShiftLoadingPromise) return prevShiftLoadingPromise;
-
-  hint.textContent = "Đang tải thao tác ca trước…";
+  hint.textContent = "Đang tải dữ liệu ca trước…";
   prevShiftLoadingPromise = (async () => {
     try{
-      const prev = await api("apiPrevShift", {
-        ngayCa: $("#workDate").value,
-        caIndex: getShiftIndex()
-      });
-      applyPrevShiftData(prev);
+      applyPrevShiftData(await api("apiPrevShift", { ngayCa: $("#workDate").value, caIndex: getShiftIndex() }));
     }catch(e){
       if(handleApiError(e)) return;
       networkOffline = true;
-      hint.textContent = "Chưa tải được thao tác ca trước: " + cleanErr(e);
+      hint.textContent = "Chưa tải được dữ liệu ca trước: " + cleanErr(e);
       applyEditLock();
-    } finally {
-      prevShiftLoadingPromise = null;
-    }
+    } finally { prevShiftLoadingPromise = null; }
   })();
   return prevShiftLoadingPromise;
 }
-
 async function ensurePrevShiftLoaded(){
-  if(prevShiftLoadedKey !== currentShiftKey()){
-    await loadPrevShiftFromServer(false);
-  }
+  if(prevShiftLoadedKey !== currentShiftKey()) await loadPrevShiftFromServer(false);
 }
 
-/* ====== NHÓM BÁO CÁO 3 NÚT NGANG & SỬA / XÓA THẺ TRONG CA ====== */
-function getOpsDefaultType(){
-  return catalogTypes.find(isOpsTypeName) || "Vận hành / Chuyển đổi";
-}
+/* ====== TAB TRONG CA: TỰ NHẬN DIỆN & CHỈNH SỬA CHUYỂN NHÓM TỰ DO ====== */
+function getOpsDefaultType(){ return getCatList().find(isOpsTypeName) || "Vận hành / Chuyển đổi"; }
 function getJobOnlyTypes(){
-  const nonOps = catalogTypes.filter(x => !isOpsTypeName(x));
-  return nonOps.length ? nonOps : catalogTypes.slice();
+  const nonOps = getCatList().filter(x => !isOpsTypeName(x));
+  return nonOps.length ? nonOps : getCatList().slice();
 }
 
 function refreshDuringFormFields(preferArea, preferType){
   const grp = $("#jobGroup").value || "ops";
-  const areaSel = $("#jobArea");
-  const typeSel = $("#jobType");
-  const typeWrap = $("#jobTypeWrap");
-  const grid = $("#duringFieldsGrid");
-  const areaLabel = $("#jobAreaLabel");
-
+  const areaSel = $("#jobArea"), typeSel = $("#jobType");
+  const typeWrap = $("#jobTypeWrap"), grid = $("#duringFieldsGrid"), areaLabel = $("#jobAreaLabel");
   const keepArea = preferArea !== undefined ? preferArea : areaSel.value;
   const keepType = preferType !== undefined ? preferType : typeSel.value;
 
@@ -2713,10 +2572,9 @@ function refreshDuringFormFields(preferArea, preferType){
     grid.classList.add("single");
   } else if(grp === "job"){
     areaLabel.textContent = "Khu vực / Hệ thống";
-    const areas = catalogAreas.length ? catalogAreas : DEFAULT_ZALO_AREAS;
+    const areas = getAreaList();
     fillSelect(areaSel, areas);
     if(keepArea && areas.includes(keepArea)) areaSel.value = keepArea;
-
     const jobTypes = getJobOnlyTypes();
     fillSelect(typeSel, jobTypes);
     if(keepType && jobTypes.includes(keepType)) typeSel.value = keepType;
@@ -2724,46 +2582,28 @@ function refreshDuringFormFields(preferArea, preferType){
     grid.classList.remove("single");
   } else {
     areaLabel.textContent = "Khu vực / Hệ thống";
-    const areas = catalogAreas.length ? catalogAreas : DEFAULT_ZALO_AREAS;
+    const areas = getAreaList();
     fillSelect(areaSel, areas);
     if(keepArea && areas.includes(keepArea)) areaSel.value = keepArea;
     typeWrap.classList.add("hidden");
     grid.classList.add("single");
   }
-
-  $$("#jobGroupBar [data-job-group]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.jobGroup === grp);
-  });
+  $$("#jobGroupBar [data-job-group]").forEach(btn => btn.classList.toggle("active", btn.dataset.jobGroup === grp));
 }
 
 function setJobGroupMode(groupVal, preferArea, preferType){
-  const val = (groupVal === "job" || groupVal === "defect") ? groupVal : "ops";
-  $("#jobGroup").value = val;
+  $("#jobGroup").value = (groupVal === "job" || groupVal === "defect") ? groupVal : "ops";
   refreshDuringFormFields(preferArea, preferType);
 }
 
 $("#jobGroupBar").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-job-group]");
   if(!btn || btn.disabled) return;
-  setJobGroupMode(btn.dataset.jobGroup);
+  const targetGrp = btn.dataset.jobGroup;
+  const currentText = $("#jobText").value;
+  const autoArea = targetGrp === "defect" ? defectSystemName(guessArea(currentText)) : guessArea(currentText);
+  setJobGroupMode(targetGrp, autoArea);
 });
-
-function syncJobGroupLockForEdit(){
-  const canEdit = editState().ok;
-  $$("#jobGroupBar [data-job-group]").forEach(btn => {
-    if(!canEdit){
-      btn.disabled = true;
-      return;
-    }
-    if(!editingEntry){
-      btn.disabled = false;
-      return;
-    }
-    const isDef = editingEntry.sheet === "defect";
-    const g = btn.dataset.jobGroup;
-    btn.disabled = isDef ? (g !== "defect") : (g === "defect");
-  });
-}
 
 function enterEditMode(entry){
   if(!entry || !editState().ok) return;
@@ -2771,23 +2611,23 @@ function enterEditMode(entry){
   const grp = entry.sheet === "defect" ? "defect" : (entry.group === "ops" ? "ops" : "job");
   const areaVal = entry.sheet === "defect" ? defectSystemName(entry.area) : entry.area;
   setJobGroupMode(grp, areaVal, entry.type);
-  syncJobGroupLockForEdit();
 
+  $("#duringEditControls").classList.remove("hidden");
   $("#jobText").value = (entry.gio ? entry.gio + " " : "") + capitalizeFirst(entry.text || "");
   $("#btnJobSave").textContent = "Cập nhật dòng này";
   $("#btnCancelEdit").classList.remove("hidden");
-  $("#editBanner").textContent = `Đang sửa dòng ${entry.gio || ""} — chỉnh giờ hoặc nội dung rồi bấm "Cập nhật dòng này".`;
+  $("#editBanner").textContent = `Đang sửa dòng ${entry.gio || ""} — có thể đổi nhóm, khu vực hoặc nội dung rồi bấm Cập nhật.`;
   $("#editBanner").classList.remove("hidden");
-  $("#jobStatus").textContent = "";
-  $("#jobStatus").classList.remove("err");
+  $("#jobStatus").textContent = ""; $("#jobStatus").classList.remove("err");
   renderDuringLists();
-  $("#jobText").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("#duringEditControls").scrollIntoView({ behavior: "smooth", block: "center" });
   setTimeout(() => $("#jobText").focus(), 180);
 }
 
 function exitEditMode(clearText = true){
   editingEntry = null;
-  $("#btnJobSave").textContent = "Ghi vào sổ nhật ký";
+  $("#duringEditControls").classList.add("hidden");
+  $("#btnJobSave").textContent = "Lưu vào dữ liệu";
   $("#btnCancelEdit").classList.add("hidden");
   $("#editBanner").classList.add("hidden");
   if(clearText){
@@ -2795,7 +2635,6 @@ function exitEditMode(clearText = true){
     setJobGroupMode("ops");
     saveDraft();
   }
-  syncJobGroupLockForEdit();
   renderDuringLists();
 }
 
@@ -2808,9 +2647,9 @@ $("#btnCancelEdit").addEventListener("click", () => {
 $("#btnReloadDuring").addEventListener("click", async () => {
   const st = $("#jobStatus");
   st.classList.remove("err");
-  st.textContent = "Đang tải lại danh sách…";
+  st.textContent = "Đang tải lại dữ liệu…";
   await fullRefresh();
-  st.textContent = "Đã đồng bộ lại dữ liệu mới nhất.";
+  st.textContent = "Đã đồng bộ dữ liệu mới nhất.";
 });
 
 function findEntryByMeta(sheet, row, sig){
@@ -2821,20 +2660,14 @@ function findEntryByMeta(sheet, row, sig){
 async function handleDeleteEntry(entry){
   if(!entry || !editState().ok) return;
   const label = ((entry.gio ? entry.gio + " " : "") + capitalizeFirst(entry.text || "")).trim();
-  if(!confirm(`Xóa dòng "${label}" khỏi Google Sheets?`)) return;
+  if(!confirm(`Xóa dòng "${label}" khỏi dữ liệu?`)) return;
 
   const st = $("#jobStatus");
   st.classList.remove("err");
-  st.textContent = "Đang xóa dòng trên Google Sheets…";
+  st.textContent = "Đang xóa dữ liệu…";
   try{
-    const r = await api("apiDeleteEntry", {
-      sheet: entry.sheet,
-      row: entry.row,
-      origSig: entry.sig
-    });
-    if(editingEntry && editingEntry.sheet === entry.sheet && editingEntry.sig === entry.sig){
-      exitEditMode(true);
-    }
+    const r = await api("apiDeleteEntry", { sheet: entry.sheet, row: entry.row, origSig: entry.sig });
+    if(editingEntry && editingEntry.sheet === entry.sheet && editingEntry.sig === entry.sig) exitEditMode(true);
     if(r.sheet === "defect"){
       if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
       if(Array.isArray(r.defects)) applyDefects(r.defects);
@@ -2842,14 +2675,11 @@ async function handleDeleteEntry(entry){
       curShiftEntries = r.curShiftEntries;
     }
     renderDuringLists();
-    st.textContent = `Đã xóa dòng "${entry.gio || ""}" khỏi dữ liệu.`;
-    markDirty();
-    saveDraft();
-    syncDraftToServer(true, false);
+    st.textContent = "Đã xóa khỏi dữ liệu.";
+    markDirty(); saveDraft(); syncDraftToServer(true, false);
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = "Chưa xóa được: " + cleanErr(e);
-    st.classList.add("err");
+    st.textContent = "Chưa xóa được: " + cleanErr(e); st.classList.add("err");
     if(/Đang do|không thuộc/.test(cleanErr(e))) refreshState();
   }
 }
@@ -2866,54 +2696,32 @@ async function handleDeleteEntry(entry){
 });
 
 $("#btnJobSave").addEventListener("click", async () => {
-  const st = $("#jobStatus");
-  const rawLines = $("#jobText").value
-    .split(/\r?\n+/)
-    .map(x => x.replace(/^[-•*\s]+/, "").trim())
-    .filter(Boolean);
-  const groupVal = $("#jobGroup").value || "ops";
+  const st = $("#jobStatus"), btn = $("#btnJobSave");
+  const rawText = $("#jobText").value.trim();
   st.classList.remove("err");
-
-  if(!rawLines.length){
-    st.textContent = "Chưa nhập nội dung.";
-    st.classList.add("err");
-    return;
-  }
-
-  if(editingEntry && rawLines.length > 1){
-    st.textContent = "Khi đang sửa chỉ nhập 1 dòng. Muốn ghi thêm dòng mới hãy bấm Hủy sửa.";
-    st.classList.add("err");
-    return;
-  }
+  if(!rawText){ st.textContent = "Chưa nhập nội dung."; st.classList.add("err"); return; }
 
   const shiftIdxNow = (session.boot && session.boot.ctx && typeof session.boot.ctx.caIndex === "number")
-    ? session.boot.ctx.caIndex
-    : getShiftIndex();
-  const parsedLines = [];
-  for(let i = 0; i < rawLines.length; i++){
-    const res = parseLeadingTimeLine(rawLines[i], i + 1);
-    if(!res || !res.ok){
-      st.textContent = (res && res.error) || `Dòng ${i + 1} chưa ghi giờ hợp lệ.`;
-      st.classList.add("err");
-      return;
-    }
-    const rangeErr = validateTimeInShift(shiftIdxNow, res.hh, res.mm, res.gio, i + 1);
-    if(rangeErr){
-      st.textContent = rangeErr;
-      st.classList.add("err");
-      return;
-    }
-    parsedLines.push(res);
-  }
-
-  const normalizedText = parsedLines.map(x => `${x.gio} ${x.text}`).join("\n");
-  const chosenArea = $("#jobArea").value;
-  const chosenType = groupVal === "ops" ? getOpsDefaultType() : (groupVal === "job" ? $("#jobType").value : "");
-  const btn = $("#btnJobSave");
-  btn.disabled = true;
+    ? session.boot.ctx.caIndex : getShiftIndex();
+  const workDateNow = $("#workDate").value || todayISO();
 
   if(editingEntry){
-    st.textContent = "Đang cập nhật và sắp xếp lại trên sổ…";
+    const rawLines = rawText.split(/\r?\n+/).map(x => x.replace(/^[-•*\s]+/, "").trim()).filter(Boolean);
+    if(rawLines.length > 1){
+      st.textContent = "Khi đang sửa chỉ nhập 1 dòng. Muốn ghi thêm dòng mới hãy bấm Hủy sửa.";
+      st.classList.add("err");
+      return;
+    }
+    const parsed = parseLeadingTimeLine(rawLines[0], 1);
+    if(!parsed || !parsed.ok){ st.textContent = (parsed && parsed.error) || "Chưa ghi giờ hợp lệ."; st.classList.add("err"); return; }
+    const rangeErr = validateTimeInShift(shiftIdxNow, parsed.hh, parsed.mm, parsed.gio, 1);
+    if(rangeErr){ st.textContent = rangeErr; st.classList.add("err"); return; }
+
+    const groupVal = $("#jobGroup").value || "ops";
+    const chosenArea = $("#jobArea").value;
+    const chosenType = groupVal === "ops" ? getOpsDefaultType() : (groupVal === "job" ? $("#jobType").value : "");
+    btn.disabled = true;
+    st.textContent = "Đang cập nhật dữ liệu…";
     try{
       const r = await api("apiUpdateEntry", {
         sheet: editingEntry.sheet,
@@ -2922,70 +2730,76 @@ $("#btnJobSave").addEventListener("click", async () => {
         area: chosenArea,
         type: chosenType,
         group: groupVal,
-        text: normalizedText
+        text: `${parsed.gio} ${parsed.text}`
       });
-      if(r.sheet === "defect"){
-        if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
-        if(Array.isArray(r.defects)) applyDefects(r.defects);
-      } else if(Array.isArray(r.curShiftEntries)){
-        curShiftEntries = r.curShiftEntries;
-      }
-      if(session.boot){ session.boot.writer = session.boot.person.ten; }
+      if(Array.isArray(r.curShiftEntries)) curShiftEntries = r.curShiftEntries;
+      if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
+      if(Array.isArray(r.defects)) applyDefects(r.defects);
+      if(session.boot) session.boot.writer = session.boot.person.ten;
       exitEditMode(true);
-      st.textContent = `Đã cập nhật mốc ${r.gio} và tự động sắp xếp lại thứ tự giờ trên Google Sheets.`;
-      markDirty();
-      saveDraft();
-      syncDraftToServer(true, false);
+      st.textContent = "Đã cập nhật dữ liệu.";
+      markDirty(); saveDraft(); syncDraftToServer(true, false);
     }catch(e){
       if(handleApiError(e)) return;
-      st.textContent = "Chưa cập nhật được: " + cleanErr(e);
-      st.classList.add("err");
+      st.textContent = "Chưa cập nhật được: " + cleanErr(e); st.classList.add("err");
       if(/Đang do|không thuộc/.test(cleanErr(e))) refreshState();
     }
     updateWriterUI(session.boot);
     return;
   }
 
-  const payload = {
-    area: chosenArea,
-    type: chosenType,
-    group: groupVal,
-    text: normalizedText
-  };
-  const sig = JSON.stringify(payload);
-  if(sig !== pendingSig){
-    pendingSig = sig;
-    pendingReqId = makeReqId();
+  // Ghi mới: tự tách khoảng giờ & tự nhận diện không dấu
+  const smartItems = parseSmartItems(rawText, workDateNow, shiftIdxNow, { requireTime: true });
+  if(!smartItems.length){
+    st.textContent = "Chưa có dòng nội dung hợp lệ.";
+    st.classList.add("err");
+    return;
   }
-  payload.reqId = pendingReqId;
+  for(let i = 0; i < smartItems.length; i++){
+    const it = smartItems[i];
+    if(!it.gio || it.hh < 0){
+      st.textContent = `Dòng ${i + 1} chưa ghi giờ ở đầu dòng ("${it.text.slice(0, 30)}…").`;
+      st.classList.add("err");
+      return;
+    }
+    const rangeErr = validateTimeInShift(shiftIdxNow, it.hh, it.mm, it.gio, i + 1);
+    if(rangeErr){ st.textContent = rangeErr; st.classList.add("err"); return; }
+  }
 
-  st.textContent = "Đang ghi vào sổ và sắp xếp giờ…";
+  const payloadItems = smartItems.map(it => ({
+    gio: it.gio,
+    text: it.text,
+    group: it.group,
+    area: it.area,
+    type: it.group === "defect" ? "" : it.category
+  }));
+  const sig = JSON.stringify(payloadItems);
+  if(sig !== pendingSig){ pendingSig = sig; pendingReqId = makeReqId(); }
+
+  btn.disabled = true;
+  st.textContent = "Đang lưu vào dữ liệu…";
   try{
-    const r = await api("apiAppend", payload);
+    const r = await api("apiAppend", { items: payloadItems, reqId: pendingReqId });
     if(Array.isArray(r.curShiftEntries)) curShiftEntries = r.curShiftEntries;
     if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
     if(Array.isArray(r.defects)) applyDefects(r.defects);
     renderDuringLists();
 
     $("#jobText").value = "";
-    pendingSig = "";
-    pendingReqId = "";
-    if(session.boot){ session.boot.writer = session.boot.person.ten; }
-    const cnt = r.count || parsedLines.length;
+    pendingSig = ""; pendingReqId = "";
+    if(session.boot) session.boot.writer = session.boot.person.ten;
+    const cnt = r.count || payloadItems.length;
     if(r.duplicate){
-      st.textContent = `Nội dung này đã được ghi trước đó (${cnt} mục), không ghi trùng.`;
-    } else if(groupVal === "defect"){
-      st.textContent = `Đã ghi ${cnt} khiếm khuyết (${r.gio}) vào tab Khiếm khuyết và tự sắp xếp giờ.`;
+      st.textContent = `Nội dung này đã được lưu trước đó (${cnt} mục).`;
+    } else if(cnt === 1 && r.gio){
+      st.textContent = `Đã lưu mục ${r.gio} vào dữ liệu.`;
     } else {
-      st.textContent = `Đã ghi ${cnt} mục (${r.gio}) vào tab Công Tác và tự sắp xếp đúng thứ tự giờ.`;
+      st.textContent = `Đã lưu ${cnt} mục vào dữ liệu.`;
     }
-    markDirty();
-    saveDraft();
-    syncDraftToServer(true, false);
+    markDirty(); saveDraft(); syncDraftToServer(true, false);
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = "Chưa ghi được: " + cleanErr(e);
-    st.classList.add("err");
+    st.textContent = "Chưa lưu được: " + cleanErr(e); st.classList.add("err");
     if(/Đang do|không thuộc/.test(cleanErr(e))) refreshState();
   }
   updateWriterUI(session.boot);
@@ -2993,10 +2807,9 @@ $("#btnJobSave").addEventListener("click", async () => {
 
 $("#btnHandover").addEventListener("click", async () => {
   if(savingHandover) return;
-  const st = $("#status");
-  const btn = $("#btnHandover");
+  const st = $("#status"), btn = $("#btnHandover");
   st.classList.remove("err");
-  st.textContent = "Đang lưu giao ca lên sổ…";
+  st.textContent = "Đang lưu giao ca vào dữ liệu…";
   btn.disabled = true;
   savingHandover = true;
   if(syncTimer){ clearTimeout(syncTimer); syncTimer = null; }
@@ -3009,11 +2822,10 @@ $("#btnHandover").addEventListener("click", async () => {
     finalizedTime = r.finalizedAt || r.gioNgan || String(r.gioLuu || "").slice(0, 5) || nowHHMM();
     updateHandoverBadge();
     saveDraft();
-    st.textContent = `Đã lưu giao ca lên sổ lúc ${finalizedTime}. Bạn vẫn có thể sửa và bấm Giao ca lại nếu cần.`;
+    st.textContent = `Đã lưu giao ca vào dữ liệu lúc ${finalizedTime}.`;
   }catch(e){
     if(!handleApiError(e)){
-      st.textContent = "Chưa lưu được giao ca: " + cleanErr(e);
-      st.classList.add("err");
+      st.textContent = "Chưa lưu được giao ca: " + cleanErr(e); st.classList.add("err");
       if(/giữ quyền ghi|không thuộc/.test(cleanErr(e))) refreshState();
     }
   }
@@ -3022,22 +2834,15 @@ $("#btnHandover").addEventListener("click", async () => {
 });
 
 function cacheUser(person){
-  try{
-    if(person && person.ten){
-      localStorage.setItem(USER_KEY, JSON.stringify({
-        ten: person.ten,
-        kip: person.kip || "",
-        isAdmin: !!person.isAdmin
-      }));
-    }
-  }catch(e){}
+  try{ if(person && person.ten) localStorage.setItem(USER_KEY, JSON.stringify({ ten: person.ten, kip: person.kip || "", isAdmin: !!person.isAdmin })); }catch(e){}
 }
 function getCachedUser(){
-  try{
-    return JSON.parse(localStorage.getItem(USER_KEY) || "null");
-  }catch(e){ return null; }
+  try{ return JSON.parse(localStorage.getItem(USER_KEY) || "null"); }catch(e){ return null; }
 }
-
+function formatUserLabel(person){
+  if(!person || !person.ten) return "Chưa đăng nhập";
+  return `${person.ten}${person.kip ? " · Kíp " + person.kip : ""}${person.isAdmin ? " (Admin)" : ""}`;
+}
 function showLogin(msg){
   loginOverlay.classList.remove("hidden");
   loginMsg.textContent = msg || "";
@@ -3048,19 +2853,14 @@ function syncAdminVisibility(person){
   const isLoggedIn = !!(person && person.ten);
   const isAdmin = !!(person && person.isAdmin);
   $("#btnSwitchUser").classList.toggle("hidden", !isLoggedIn);
+  $("#btnOpenSearch").classList.toggle("hidden", !isLoggedIn);
   const admBtn = $("#tabAdminBtn");
   if(admBtn) admBtn.classList.toggle("hidden", !isAdmin);
   if(!isAdmin){
-    adminPeople = [];
-    adminSwaps = [];
-    adminLoaded = false;
-    adminDefects = [];
-    adminDefectsLoaded = false;
-    adminSearchResults = [];
+    adminPeople = []; adminSwaps = []; adminLoaded = false;
+    adminDefects = []; adminDefectsLoaded = false;
     const admPage = document.querySelector('[data-page="admin"]');
-    if(admPage && !admPage.classList.contains("hidden")){
-      switchTab("general");
-    }
+    if(admPage && !admPage.classList.contains("hidden")) switchTab("general");
   }
 }
 
@@ -3098,8 +2898,7 @@ async function doLogin(){
   }catch(e){
     session.pin = oldPin && !isPinErr(e) ? oldPin : "";
     loginMsg.textContent = cleanErr(e);
-    appPin.value = "";
-    appPin.focus();
+    appPin.value = ""; appPin.focus();
   }
   btnLogin.disabled = false;
 }
@@ -3108,17 +2907,14 @@ appPin.addEventListener("keydown", (e) => { if(e.key === "Enter") doLogin(); });
 
 function showDraftNotice(b){
   const c = b.ctx;
-  const dShift = $("#shift").value.split("|")[0];
   $("#draftNoticeText").textContent =
-    `Máy đang giữ dữ liệu của Ca ${dShift} ngày ${vnDate($("#workDate").value)} (Kíp ${$("#kip").value}). ` +
+    `Máy đang giữ dữ liệu của Ca ${$("#shift").value.split("|")[0]} ngày ${vnDate($("#workDate").value)} (Kíp ${$("#kip").value}). ` +
     `Ca của bạn đang mở là ${c.caLabel} ngày ${vnDate(c.ngayCa)} (Kíp ${c.kip}).`;
   $("#btnStartCurrent").textContent = `Mở ca mới của tôi (${c.caLabel})`;
   $("#draftNotice").classList.remove("hidden");
 }
 $("#btnKeepDraft").addEventListener("click", () => { $("#draftNotice").classList.add("hidden"); applyEditLock(); });
-$("#btnStartCurrent").addEventListener("click", () => {
-  if(session.fullBoot) startCurrentShift(session.fullBoot);
-});
+$("#btnStartCurrent").addEventListener("click", () => { if(session.fullBoot) startCurrentShift(session.fullBoot); });
 
 function resetForm(){
   $$(".phase input[type='checkbox']").forEach(cb => cb.checked = false);
@@ -3127,38 +2923,16 @@ function resetForm(){
     const i = [...sel.options].findIndex(o => o.defaultSelected);
     sel.selectedIndex = i < 0 ? 0 : i;
   });
-
-  prevShiftOps = [];
-  prevShiftJobs = [];
-  prevShiftDefects = [];
-  prevShiftLoadedKey = "";
+  prevShiftOps = []; prevShiftJobs = []; prevShiftDefects = []; prevShiftLoadedKey = "";
   $("#previousAbnormal").textContent = formatPrevCombined([], [], [], false);
-  $("#prevShiftHint").textContent = "Mở tab Ca trước để tự động tải thao tác của ca trước từ Google Sheets.";
-
-  curShiftEntries = [];
-  curShiftDefects = [];
-  editingEntry = null;
-  syncJobGroupLockForEdit();
-  $("#btnJobSave").textContent = "Ghi vào sổ nhật ký";
-  $("#btnCancelEdit").classList.add("hidden");
-  $("#editBanner").classList.add("hidden");
-  $("#jobText").value = "";
-  setJobGroupMode("ops");
-  $("#jobStatus").textContent = "";
-  $("#status").textContent = "";
-  finalizedTime = "";
-  localUpdatedAtMs = 0;
-  updateHandoverBadge();
-  draftSavedRev = draftRev;
-  lastSyncMs = 0;
-  $("#receivePeople").value = "";
-  pendingSig = "";
-  pendingReqId = "";
-
-  [receivePhase, handoverPhase].forEach(p => {
-    updateCheckboxVisuals(p);
-    updatePanelVisibility(p);
-  });
+  $("#prevShiftHint").textContent = "Mở tab Ca trước để tự động tải dữ liệu ca trước.";
+  curShiftEntries = []; curShiftDefects = [];
+  exitEditMode(true);
+  $("#jobStatus").textContent = ""; $("#status").textContent = "";
+  finalizedTime = ""; localUpdatedAtMs = 0; updateHandoverBadge();
+  draftSavedRev = draftRev; lastSyncMs = 0;
+  $("#receivePeople").value = ""; pendingSig = ""; pendingReqId = "";
+  [receivePhase, handoverPhase].forEach(p => { updateCheckboxVisuals(p); updatePanelVisibility(p); });
   renderDuringLists();
 }
 
@@ -3180,32 +2954,23 @@ function startCurrentShift(b){
   $("#handoverPeople").value = $("#staff").value;
   applyNextStaff(b);
   applyDefects(b.defects);
-
   if(b.curHandover && b.curHandover.data){
     applySyncedShift(b.curHandover, b.curShiftEntries || [], b.curShiftDefects || []);
     $("#handoverHint").textContent = `Đã đồng bộ dữ liệu ca hiện tại (lưu bởi ${b.curHandover.nguoiLuu} lúc ${b.curHandover.gioLuu}).`;
   } else {
-    if(b.prevHandover){
-      applyPrevHandover(b.prevHandover);
-    } else {
-      $("#handoverHint").textContent = `${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ. Bạn nhập đầu ca bằng tay hoặc bấm tải lại sau.`;
-    }
+    if(b.prevHandover) applyPrevHandover(b.prevHandover);
+    else $("#handoverHint").textContent = `${b.prevLabel || "Ca trước"} chưa lưu giao ca vào dữ liệu.`;
     setCurrentShiftEntries(b.curShiftEntries || [], b.curShiftDefects || []);
   }
-
   draftLoaded = true;
   $("#draftNotice").classList.add("hidden");
-  saveDraft();
-  applyEditLock();
+  saveDraft(); applyEditLock();
 }
 
 function syncStaffFromServer(b){
   if(b.ctx.kip) $("#kip").value = b.ctx.kip;
   const staffText = (b.staff || []).join(", ") || (roster[b.ctx.kip] || []).join(", ");
-  if(staffText){
-    $("#staff").value = staffText;
-    $("#handoverPeople").value = staffText;
-  }
+  if(staffText){ $("#staff").value = staffText; $("#handoverPeople").value = staffText; }
   applyNextStaff(b);
   saveDraft();
 }
@@ -3213,20 +2978,17 @@ function syncStaffFromServer(b){
 function applyBoot(b, init){
   setBoot(b, true);
   cacheUser(b.person);
-  $("#whoami").textContent = `${b.person.ten} · Kíp ${b.person.kip}${b.person.isAdmin ? " (Admin)" : ""}`;
+  $("#whoami").textContent = formatUserLabel(b.person);
   syncAdminVisibility(b.person);
-  if(b.person && b.person.isAdmin){
-    $("#histPermHint").textContent = "Dùng khi cần xuất lại BC Mail ca cũ. Tài khoản Admin có thể truy xuất mọi ca. Không ảnh hưởng dữ liệu ca hiện tại.";
-  } else {
-    $("#histPermHint").textContent = "Dùng khi quên gửi mail cuối ca. Chỉ truy xuất được ca có tên bạn trực (tính cả thế ca). Không ảnh hưởng dữ liệu ca hiện tại.";
-  }
+  $("#histPermHint").textContent = (b.person && b.person.isAdmin)
+    ? "Dùng khi cần xuất lại BC Mail ca cũ. Tài khoản Admin có thể truy xuất mọi ca."
+    : "Dùng khi quên gửi mail cuối ca. Chỉ truy xuất được ca có tên bạn trực (tính cả thế ca).";
   if(b.lastMyShift && !histTouched){
     $("#histDate").value = b.lastMyShift.ngayCa;
     $("#histShift").value = String(b.lastMyShift.caIndex);
   }
   applyLists(b);
   cacheLists(b);
-  refreshDuringFormFields();
   updateWriterUI(b);
   const box = $("#serverShift");
   box.textContent = `Máy chủ: ${b.now} · ${b.ctx.caLabel} · Kíp ${b.ctx.kip} đang trực`;
@@ -3243,7 +3005,6 @@ function applyBoot(b, init){
       applyDefects(b.defects);
       $("#draftNotice").classList.add("hidden");
       syncStaffFromServer(b);
-
       const otherWriting = b.writer && b.writer !== b.person.ten;
       const serverNewer = b.curHandover && b.curHandover.updatedAtMs && (b.curHandover.updatedAtMs > localUpdatedAtMs);
       if(b.curHandover && (otherWriting || serverNewer)){
@@ -3255,14 +3016,9 @@ function applyBoot(b, init){
         }
         setCurrentShiftEntries(b.curShiftEntries || [], b.curShiftDefects || []);
       }
-
-      if(b.prevHandover){
-        $("#handoverHint").textContent =
-          `${b.prevHandover.caLabel} ngày ${vnDate(b.prevHandover.ngayCa)} (${formatPrevHandoverStatus(b.prevHandover)}); bấm "Tải lại từ giao ca trước" nếu muốn điền lại đầu ca.`;
-      } else {
-        $("#handoverHint").textContent =
-          `${b.prevLabel || "Ca trước"} chưa lưu giao ca lên sổ.`;
-      }
+      $("#handoverHint").textContent = b.prevHandover
+        ? `${b.prevHandover.caLabel} ngày ${vnDate(b.prevHandover.ngayCa)} (${formatPrevHandoverStatus(b.prevHandover)}); bấm "Tải lại từ giao ca trước" nếu muốn điền lại đầu ca.`
+        : `${b.prevLabel || "Ca trước"} chưa lưu giao ca vào dữ liệu.`;
       saveDraft();
     }
   }
@@ -3271,156 +3027,125 @@ function applyBoot(b, init){
 }
 
 async function startup(){
-  if(!session.pin){
-    $("#whoami").textContent = "Chưa đăng nhập";
-    showLogin("");
-    return;
-  }
+  if(!session.pin){ $("#whoami").textContent = "Chưa đăng nhập"; showLogin(""); return; }
   loginOverlay.classList.add("hidden");
   useCachedLists();
   const cachedUser = getCachedUser();
   if(cachedUser && cachedUser.ten){
-    $("#whoami").textContent = `${cachedUser.ten}${cachedUser.kip ? " · Kíp " + cachedUser.kip : ""}${cachedUser.isAdmin ? " (Admin)" : ""} · Đang đồng bộ…`;
+    $("#whoami").textContent = formatUserLabel(cachedUser);
     syncAdminVisibility(cachedUser);
   } else {
-    $("#whoami").textContent = "Đang xác thực kíp trực…";
+    $("#whoami").textContent = "Đang xác thực…";
   }
   updateWriterUI(null);
   try{
-    const b = await api("apiBoot", {});
-    applyBoot(b, true);
+    applyBoot(await api("apiBoot", {}), true);
   }catch(e){
     if(handleApiError(e)) return;
     networkOffline = true;
     useCachedLists();
     $("#serverShift").textContent = "Không kết nối được máy chủ: " + cleanErr(e);
     $("#serverShift").classList.add("err");
-    if(cachedUser && cachedUser.ten){
-      $("#whoami").textContent = `${cachedUser.ten}${cachedUser.kip ? " · Kíp " + cachedUser.kip : ""} · Mất kết nối`;
-    } else {
-      $("#whoami").textContent = "Chưa kết nối máy chủ";
-    }
+    $("#whoami").textContent = (cachedUser && cachedUser.ten) ? formatUserLabel(cachedUser) : "Chưa kết nối";
     updateWriterUI(null);
   }
 }
 
-/* ====== TAB QUẢN TRỊ (CHỈ ADMIN): THẾ CA, NHÂN SỰ & PIN, DÁN ZALO ====== */
-const DEFAULT_ZALO_AREAS = [
-  "Bơm tuần hoàn CWP",
-  "Trạm dầu & CNRV",
-  "Máy cào rác",
-  "HT lưới quay rác",
-  "Hệ thống Clo",
-  "Hệ thống Trung hòa NaOH",
-  "Hệ thống Bơm hồi",
-  "Không có công tác",
-  "Khác"
-];
-const DEFAULT_ZALO_CATS = [
-  "Vận hành / Chuyển đổi",
-  "Sửa chữa / Xử lý sự cố",
-  "Bảo dưỡng định kỳ",
-  "Kiểm tra / Thí nghiệm"
-];
+/* ====== TRA CỨU DỮ LIỆU (MỞ CHO TẤT CẢ MỌI NGƯỜI) ====== */
+function populateSearchFilters(){
+  const areaSel = $("#searchArea"), typeSel = $("#searchType");
+  if(!areaSel || !typeSel) return;
+  const keepA = areaSel.value, keepT = typeSel.value;
+  areaSel.innerHTML = "";
+  areaSel.add(new Option("Tất cả khu vực", ""));
+  getAreaList().forEach(a => areaSel.add(new Option(a, a)));
+  if(keepA && [...areaSel.options].some(o => o.value === keepA)) areaSel.value = keepA;
 
-const CLIENT_AREA_RULES = [
-  { re: /trung hòa|naoh|quạt hút/i, value: "Hệ thống Trung hòa NaOH" },
-  { re: /lưới quay|rửa lưới/i, value: "HT lưới quay rác" },
-  { re: /cào rác/i, value: "Máy cào rác" },
-  { re: /(?:^|[\s,.;:()\-/])c?nrv(?=$|[\s,.;:()\-/\d])|trạm dầu/i, value: "Trạm dầu & CNRV" },
-  { re: /bơm hồi|nước hồi|axit|hcl|(?:^|[\s,.;:()\-/])ph(?=$|[\s,.;:()\-/=\d])|bãi xỉ|nước lắng/i, value: "Hệ thống Bơm hồi" },
-  { re: /clo|châm shock|định lượng|tăng áp|lọc nước biển|bình clo|nhánh cấp/i, value: "Hệ thống Clo" },
-  { re: /(?:^|[\s,.;:()\-/])cwp(?=$|[\s,.;:()\-/\d])|tuần hoàn/i, value: "Bơm tuần hoàn CWP" }
-];
-
-const CLIENT_CAT_RULES = [
-  {
-    re: /sửa chữa|(?:^|[\s,.;:()\-/])sửa(?=$|[\s,.;:()\-/])|xử lý sự cố|sự cố|khắc phục|lắp bao che|lắp đặt|(?:^|[\s,.;:()\-/])thay(?=$|[\s,.;:()\-/])|hỏng|quá tải|trip|(?:^|[\s,.;:()\-/])kẹt(?=$|[\s,.;:()\-/])|rò rỉ|(?:^|[\s,.;:()\-/])xì(?=$|[\s,.;:()\-/])|hết axit|ko xuống|không xuống|lỗi|khiếm khuyết/i,
-    value: "Sửa chữa / Xử lý sự cố"
-  },
-  {
-    re: /bảo dưỡng|bảo trì|vệ sinh|tra mỡ|bôi trơn|rửa lọc|xả cặn|định kỳ/i,
-    value: "Bảo dưỡng định kỳ"
-  },
-  {
-    re: /kiểm tra|thí nghiệm|thử nghiệm|chạy thử|(?:^|[\s,.;:()\-/])test(?=$|[\s,.;:()\-/])|đo đạc|lấy mẫu|khảo sát|hiệu chuẩn/i,
-    value: "Kiểm tra / Thí nghiệm"
-  },
-  {
-    re: /chạy|dừng|ngừng|khởi động|đóng|mở|chuyển|bật|tắt|châm|xả|nhập thu|(?:^|[\s,.;:()\-/])cấp(?=$|[\s,.;:()\-/])|(?:^|[\s,.;:()\-/])nạp(?=$|[\s,.;:()\-/])/i,
-    value: "Vận hành / Chuyển đổi"
-  }
-];
-
-function getZaloAreaList(){
-  const b = session.boot;
-  return (b && Array.isArray(b.khuVuc) && b.khuVuc.length) ? b.khuVuc : DEFAULT_ZALO_AREAS;
-}
-function getZaloCatList(){
-  const b = session.boot;
-  return (b && Array.isArray(b.phanLoai) && b.phanLoai.length) ? b.phanLoai : DEFAULT_ZALO_CATS;
+  typeSel.innerHTML = "";
+  typeSel.add(new Option("Tất cả phân loại", ""));
+  getCatList().forEach(t => typeSel.add(new Option(t, t)));
+  if(keepT && [...typeSel.options].some(o => o.value === keepT)) typeSel.value = keepT;
 }
 
-function guessZaloArea(text){
-  const str = String(text || "");
-  const list = getZaloAreaList();
-  for(const r of CLIENT_AREA_RULES){
-    if(r.re.test(str)){
-      if(list.includes(r.value)) return r.value;
-      const fuzzy = list.find(x => x.toLowerCase().includes(r.value.toLowerCase()));
-      if(fuzzy) return fuzzy;
-    }
-  }
-  return list.includes("Khác") ? "Khác" : (list[0] || "Khác");
+function renderSearchResults(items, totalMatched){
+  const card = $("#searchResultCard"), titleEl = $("#searchResultTitle"), listEl = $("#searchResultList");
+  card.classList.remove("hidden");
+  titleEl.textContent = totalMatched > items.length ? `Kết quả: ${items.length}/${totalMatched} dòng gần nhất` : `Kết quả tra cứu (${totalMatched} dòng)`;
+  if(!items.length){ listEl.innerHTML = `<div class="entry-empty">Không tìm thấy dữ liệu khớp điều kiện.</div>`; return; }
+  listEl.innerHTML = items.map(it => {
+    const headTag = [vnDate(it.ngay), it.gio, it.kip].filter(Boolean).join(" · ");
+    const meta = [it.ca, it.area, it.type].filter(Boolean).join(" · ");
+    return `<div class="admin-row">
+      <div class="admin-row-body">
+        <div class="admin-row-title"><span class="badge-kip">${escapeHtml(headTag)}</span>${escapeHtml(it.text)}</div>
+        <div class="admin-row-sub">${escapeHtml(meta)}</div>
+      </div>
+    </div>`;
+  }).join("");
 }
 
-function guessZaloCategory(text, group){
-  const list = getZaloCatList();
-  if(group === "defect"){
-    return list.find(x => /sửa chữa|sự cố/i.test(x)) || list[0] || "";
+async function runSearch(){
+  const st = $("#searchStatus"), btn = $("#btnRunSearch");
+  st.classList.remove("err");
+  btn.disabled = true;
+  st.textContent = "Đang tra cứu dữ liệu…";
+  try{
+    const r = await api("apiAdminSearchLog", {
+      keyword: $("#searchKeyword").value.trim(),
+      fromDate: $("#searchFrom").value,
+      toDate: $("#searchTo").value,
+      area: $("#searchArea").value,
+      type: $("#searchType").value
+    });
+    adminSearchResults = Array.isArray(r.items) ? r.items : [];
+    renderSearchResults(adminSearchResults, Number(r.totalMatched || adminSearchResults.length));
+    st.textContent = adminSearchResults.length ? `Tìm thấy ${r.totalMatched} dòng khớp.` : "Không có dữ liệu khớp điều kiện.";
+  }catch(e){
+    if(handleApiError(e)) return;
+    st.textContent = "Chưa tra cứu được: " + cleanErr(e); st.classList.add("err");
   }
-  const str = String(text || "");
-  for(const r of CLIENT_CAT_RULES){
-    if(r.re.test(str)){
-      if(list.includes(r.value)) return r.value;
-      const fuzzy = list.find(x => x.toLowerCase().includes(r.value.toLowerCase()));
-      if(fuzzy) return fuzzy;
-    }
-  }
-  if(group === "ops"){
-    return list.find(x => /vận hành/i.test(x)) || list[0] || "";
-  }
-  return "";
+  btn.disabled = false;
 }
 
-/* --- Chuyển mục con trong tab Quản trị --- */
+$("#btnRunSearch").addEventListener("click", runSearch);
+$("#searchKeyword").addEventListener("keydown", (e) => { if(e.key === "Enter"){ e.preventDefault(); runSearch(); } });
+$("#btnCopySearch").addEventListener("click", async () => {
+  const st = $("#searchStatus");
+  if(!adminSearchResults.length) return;
+  const lines = adminSearchResults.map(it => `- ${vnDate(it.ngay)} ${it.gio ? it.gio + " " : ""}[${it.kip || it.ca}${it.area ? " - " + it.area : ""}]: ${it.text}`).join("\n");
+  let ok = false;
+  try{ if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(lines); ok = true; } }catch(e){}
+  st.classList.remove("err");
+  st.textContent = ok ? `Đã sao chép ${adminSearchResults.length} dòng kết quả.` : "Trình duyệt chặn tự sao chép.";
+});
+
+$("#btnOpenSearch").addEventListener("click", () => {
+  const searchPage = document.querySelector('[data-page="search"]');
+  if(searchPage && !searchPage.classList.contains("hidden")){
+    switchTab(activeMainTab || "general");
+  } else {
+    openSearchPage();
+  }
+});
+$("#btnCloseSearch").addEventListener("click", () => switchTab(activeMainTab || "general"));
+
+/* ====== TAB QUẢN TRỊ (CHỈ ADMIN): THẾ CA, KHIẾM KHUYẾT, NHÂN SỰ, COPY ZALO ====== */
 function switchAdminSub(sub){
   $$("#adminSubBar [data-admin-sub]").forEach(b => b.classList.toggle("active", b.dataset.adminSub === sub));
   $$("[data-admin-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.adminPanel !== sub));
-  if((sub === "swap" || sub === "people") && !adminLoaded){
-    loadAdminData(false);
-  }
-  if(sub === "defects" && !adminDefectsLoaded){
-    loadAdminDefects(false);
-  }
-  if(sub === "search"){
-    populateSearchFilters();
-  }
+  if((sub === "swap" || sub === "people") && !adminLoaded) loadAdminData(false);
+  if(sub === "defects" && !adminDefectsLoaded) loadAdminDefects(false);
 }
 $("#adminSubBar").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-admin-sub]");
-  if(!btn) return;
-  switchAdminSub(btn.dataset.adminSub);
+  if(btn) switchAdminSub(btn.dataset.adminSub);
 });
 
-/* --- Quản lý Thế ca & Nhân sự --- */
-function fillSwapPeopleDropdowns(){
-  const absSel = $("#swapAbsent");
-  const subSel = $("#swapSub");
-  const keepAbs = absSel.value;
-  const keepSub = subSel.value;
+/* --- Thế ca (Thêm / Sửa / Xóa / Thống kê) --- */
+function fillSwapPeopleDropdowns(preferSub){
+  const absSel = $("#swapAbsent"), subSel = $("#swapSub");
+  const keepAbs = absSel.value, keepSub = preferSub !== undefined ? preferSub : subSel.value;
   const sorted = adminPeople.slice().sort((a, b) => a.kip.localeCompare(b.kip) || a.ten.localeCompare(b.ten, "vi"));
-
   absSel.innerHTML = "";
   sorted.forEach(p => absSel.add(new Option(`${p.ten} (Kíp ${p.kip})`, p.ten)));
   if(sorted.some(p => p.ten === keepAbs)) absSel.value = keepAbs;
@@ -3428,41 +3153,57 @@ function fillSwapPeopleDropdowns(){
   const chosenAbs = absSel.value;
   subSel.innerHTML = "";
   sorted.filter(p => p.ten !== chosenAbs).forEach(p => subSel.add(new Option(`${p.ten} (Kíp ${p.kip})`, p.ten)));
-  if(keepSub && keepSub !== chosenAbs && [...subSel.options].some(o => o.value === keepSub)){
-    subSel.value = keepSub;
-  }
+  if(keepSub && keepSub !== chosenAbs && [...subSel.options].some(o => o.value === keepSub)) subSel.value = keepSub;
 }
+$("#swapAbsent").addEventListener("change", () => fillSwapPeopleDropdowns());
 
-$("#swapAbsent").addEventListener("change", fillSwapPeopleDropdowns);
+function enterSwapEditMode(item){
+  editingSwap = item;
+  $("#swapFormTitle").textContent = "Sửa lịch thế ca";
+  $("#swapDate").value = item.ngay;
+  $("#swapShift").value = String(item.ca);
+  $("#swapAbsent").value = item.vang;
+  fillSwapPeopleDropdowns(item.the);
+  $("#btnAddSwap").textContent = "Cập nhật lịch thế ca";
+  $("#btnCancelSwap").classList.remove("hidden");
+  $("#swapStatus").textContent = ""; $("#swapStatus").classList.remove("err");
+  renderSwapList();
+  $("#swapFormTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function exitSwapEditMode(){
+  editingSwap = null;
+  $("#swapFormTitle").textContent = "Thêm lịch thế ca";
+  $("#btnAddSwap").textContent = "Lưu lịch thế ca";
+  $("#btnCancelSwap").classList.add("hidden");
+  renderSwapList();
+}
+$("#btnCancelSwap").addEventListener("click", () => {
+  exitSwapEditMode();
+  $("#swapStatus").textContent = "Đã hủy sửa."; $("#swapStatus").classList.remove("err");
+});
 
 function renderSwapList(){
-  const listEl = $("#swapList");
-  const titleEl = $("#swapListTitle");
-  const toggleBtn = $("#btnTogglePastSwaps");
+  const listEl = $("#swapList"), titleEl = $("#swapListTitle"), toggleBtn = $("#btnTogglePastSwaps");
   const today = adminTodayIso || todayISO();
-
-  const shown = adminShowPastSwaps
-    ? adminSwaps.slice()
-    : adminSwaps.filter(s => s.ngay >= today);
-
-  titleEl.textContent = adminShowPastSwaps
-    ? `Tất cả lịch thế ca (${shown.length})`
-    : `Lịch thế ca sắp tới (${shown.length})`;
+  const shown = adminShowPastSwaps ? adminSwaps.slice() : adminSwaps.filter(s => s.ngay >= today);
+  titleEl.textContent = adminShowPastSwaps ? `Tất cả lịch thế ca (${shown.length})` : `Lịch thế ca sắp tới (${shown.length})`;
   toggleBtn.textContent = adminShowPastSwaps ? "Chỉ hiện sắp tới" : "Hiện cả lịch cũ";
-
   if(!shown.length){
     listEl.innerHTML = `<div class="entry-empty">${adminShowPastSwaps ? "Chưa có lịch thế ca nào." : "Không có lịch thế ca nào từ hôm nay trở đi."}</div>`;
     return;
   }
-
   listEl.innerHTML = shown.map(s => {
     const isPast = s.ngay < today;
-    return `<div class="admin-row${isPast ? " past" : ""}">
+    const isEditing = editingSwap && editingSwap.sig === s.sig;
+    return `<div class="admin-row${isPast ? " past" : ""}${isEditing ? " is-editing" : ""}">
       <div class="admin-row-body">
         <div class="admin-row-title"><span class="badge-kip">${escapeHtml(vnDate(s.ngay))} · Ca ${escapeHtml(s.caName)}</span></div>
         <div class="admin-row-sub">Vắng: ${escapeHtml(s.vang)} → Thế: <strong>${escapeHtml(s.the)}</strong></div>
       </div>
-      <button type="button" class="entry-btn del" data-del-swap="${escapeAttr(s.sig)}">Xóa</button>
+      <div class="entry-actions">
+        <button type="button" class="entry-btn edit" data-edit-swap="${escapeAttr(s.sig)}">Sửa</button>
+        <button type="button" class="entry-btn del" data-del-swap="${escapeAttr(s.sig)}">Xóa</button>
+      </div>
     </div>`;
   }).join("");
 }
@@ -3470,21 +3211,14 @@ function renderSwapList(){
 function renderPeopleList(){
   const listEl = $("#peopleList");
   const sorted = adminPeople.slice().sort((a, b) => a.kip.localeCompare(b.kip) || a.row - b.row);
-  if(!sorted.length){
-    listEl.innerHTML = `<div class="entry-empty">Chưa tải được danh sách nhân sự.</div>`;
-    return;
-  }
-  listEl.innerHTML = sorted.map(p => {
-    const admTag = p.isAdmin ? `<span class="badge-admin">Admin</span>` : "";
-    const pinTxt = p.pin ? `PIN: ${escapeHtml(p.pin)}` : "Chưa đặt PIN";
-    return `<div class="admin-row">
-      <div class="admin-row-body">
-        <div class="admin-row-title"><span class="badge-kip">Kíp ${escapeHtml(p.kip)}</span>${escapeHtml(p.ten)}${admTag}</div>
-        <div class="admin-row-sub">${pinTxt}</div>
-      </div>
-      <button type="button" class="entry-btn edit" data-edit-person="${p.row}">Sửa</button>
-    </div>`;
-  }).join("");
+  if(!sorted.length){ listEl.innerHTML = `<div class="entry-empty">Chưa tải được danh sách nhân sự.</div>`; return; }
+  listEl.innerHTML = sorted.map(p => `<div class="admin-row">
+    <div class="admin-row-body">
+      <div class="admin-row-title"><span class="badge-kip">Kíp ${escapeHtml(p.kip)}</span>${escapeHtml(p.ten)}${p.isAdmin ? `<span class="badge-admin">Admin</span>` : ""}</div>
+      <div class="admin-row-sub">${p.pin ? "PIN: " + escapeHtml(p.pin) : "Chưa đặt PIN"}</div>
+    </div>
+    <button type="button" class="entry-btn edit" data-edit-person="${p.row}">Sửa</button>
+  </div>`).join("");
 }
 
 function applyAdminPayload(d){
@@ -3496,107 +3230,106 @@ function applyAdminPayload(d){
   renderSwapList();
   renderSwapStats();
   renderPeopleList();
-
   if(d.roster && Object.keys(d.roster).length) roster = d.roster;
   if(session.boot && draftIsCurrentShift(session.boot)){
-    if(Array.isArray(d.curStaff)){
-      session.boot.staff = d.curStaff;
-      if(session.fullBoot) session.fullBoot.staff = d.curStaff;
-    }
-    if(d.next){
-      session.boot.next = d.next;
-      if(session.fullBoot) session.fullBoot.next = d.next;
-    }
+    if(Array.isArray(d.curStaff)){ session.boot.staff = d.curStaff; if(session.fullBoot) session.fullBoot.staff = d.curStaff; }
+    if(d.next){ session.boot.next = d.next; if(session.fullBoot) session.fullBoot.next = d.next; }
     syncStaffFromServer(session.boot);
   }
 }
 
 async function loadAdminData(forceMsg = true){
-  const stSwap = $("#swapStatus");
-  const hintPpl = $("#peopleHint");
-  if(forceMsg){
-    stSwap.classList.remove("err");
-    stSwap.textContent = "Đang tải dữ liệu quản trị…";
-    hintPpl.textContent = "Đang tải danh sách nhân sự…";
-  }
+  const stSwap = $("#swapStatus"), hintPpl = $("#peopleHint");
+  if(forceMsg){ stSwap.classList.remove("err"); stSwap.textContent = "Đang tải dữ liệu…"; hintPpl.textContent = "Đang tải danh sách nhân sự…"; }
   try{
-    const d = await api("apiAdminData", {});
-    applyAdminPayload(d);
+    applyAdminPayload(await api("apiAdminData", {}));
     if(forceMsg) stSwap.textContent = "Đã cập nhật dữ liệu mới nhất.";
     hintPpl.textContent = `Hiện có ${adminPeople.length} nhân sự. Bấm Sửa trên từng người để đổi Kíp, mã PIN hoặc quyền Admin.`;
   }catch(e){
     if(handleApiError(e)) return;
-    stSwap.textContent = "Chưa tải được: " + cleanErr(e);
-    stSwap.classList.add("err");
-    hintPpl.textContent = "Chưa tải được danh sách nhân sự: " + cleanErr(e);
+    stSwap.textContent = "Chưa tải được: " + cleanErr(e); stSwap.classList.add("err");
+    hintPpl.textContent = "Chưa tải được: " + cleanErr(e);
   }
 }
 
 $("#btnReloadAdmin1").addEventListener("click", () => loadAdminData(true));
 $("#btnReloadAdmin2").addEventListener("click", () => loadAdminData(true));
-
-$("#btnTogglePastSwaps").addEventListener("click", () => {
-  adminShowPastSwaps = !adminShowPastSwaps;
-  renderSwapList();
-});
+$("#btnTogglePastSwaps").addEventListener("click", () => { adminShowPastSwaps = !adminShowPastSwaps; renderSwapList(); });
 
 $("#btnAddSwap").addEventListener("click", async () => {
-  const st = $("#swapStatus");
-  const btn = $("#btnAddSwap");
-  const ngay = $("#swapDate").value;
-  const caIndex = Number($("#swapShift").value);
-  const vang = $("#swapAbsent").value;
-  const the = $("#swapSub").value;
+  const st = $("#swapStatus"), btn = $("#btnAddSwap");
+  const ngay = $("#swapDate").value, caIndex = Number($("#swapShift").value), vang = $("#swapAbsent").value, the = $("#swapSub").value;
   st.classList.remove("err");
-
-  if(!ngay || !vang || !the){
-    st.textContent = "Vui lòng chọn đầy đủ Ngày, Người vắng và Người thế.";
-    st.classList.add("err");
-    return;
-  }
+  if(!ngay || !vang || !the){ st.textContent = "Vui lòng chọn đầy đủ Ngày, Người vắng và Người thế."; st.classList.add("err"); return; }
   btn.disabled = true;
-  st.textContent = "Đang lưu lịch thế ca…";
+  st.textContent = editingSwap ? "Đang cập nhật lịch thế ca…" : "Đang lưu lịch thế ca…";
   try{
-    const d = await api("apiAdminAddSwap", { ngay, caIndex, vang, the });
+    const d = editingSwap
+      ? await api("apiAdminUpdateSwap", { origSig: editingSwap.sig, ngay, caIndex, vang, the })
+      : await api("apiAdminAddSwap", { ngay, caIndex, vang, the });
+    const wasEdit = !!editingSwap;
+    editingSwap = null;
     applyAdminPayload(d);
-    st.textContent = `Đã lưu lịch thế ca ngày ${vnDate(ngay)}: ${the} thế cho ${vang}.`;
+    exitSwapEditMode();
+    st.textContent = wasEdit ? "Đã cập nhật lịch thế ca vào dữ liệu." : `Đã lưu lịch thế ca ngày ${vnDate(ngay)}: ${the} thế cho ${vang}.`;
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = cleanErr(e);
-    st.classList.add("err");
+    st.textContent = cleanErr(e); st.classList.add("err");
   }
   btn.disabled = false;
 });
 
 $("#swapList").addEventListener("click", async (e) => {
-  const btn = e.target.closest("button[data-del-swap]");
-  if(!btn) return;
-  const sig = btn.dataset.delSwap;
+  const editBtn = e.target.closest("button[data-edit-swap]");
+  if(editBtn){
+    const item = adminSwaps.find(s => s.sig === editBtn.dataset.editSwap);
+    if(item) enterSwapEditMode(item);
+    return;
+  }
+  const delBtn = e.target.closest("button[data-del-swap]");
+  if(!delBtn) return;
+  const sig = delBtn.dataset.delSwap;
   const item = adminSwaps.find(s => s.sig === sig);
   const label = item ? `Ca ${item.caName} ngày ${vnDate(item.ngay)} (${item.the} thế ${item.vang})` : "dòng này";
   if(!confirm(`Xóa lịch thế ca ${label}?`)) return;
-
   const st = $("#swapStatus");
-  st.classList.remove("err");
-  st.textContent = "Đang xóa lịch thế ca…";
-  btn.disabled = true;
+  st.classList.remove("err"); st.textContent = "Đang xóa lịch thế ca…";
+  delBtn.disabled = true;
   try{
-    const d = await api("apiAdminDeleteSwap", { sig });
-    applyAdminPayload(d);
-    st.textContent = `Đã xóa lịch thế ca ${label}.`;
+    if(editingSwap && editingSwap.sig === sig) exitSwapEditMode();
+    applyAdminPayload(await api("apiAdminDeleteSwap", { sig }));
+    st.textContent = "Đã xóa lịch thế ca khỏi dữ liệu.";
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = "Chưa xóa được: " + cleanErr(e);
-    st.classList.add("err");
-    btn.disabled = false;
+    st.textContent = "Chưa xóa được: " + cleanErr(e); st.classList.add("err");
+    delBtn.disabled = false;
   }
 });
 
+function renderSwapStats(){
+  const listEl = $("#swapStatsList");
+  if(!listEl) return;
+  const ym = $("#swapStatsMonth").value || (adminTodayIso || todayISO()).slice(0, 7);
+  const inMonth = adminSwaps.filter(s => String(s.ngay || "").startsWith(ym));
+  if(!inMonth.length){ listEl.innerHTML = `<div class="entry-empty">Tháng ${escapeHtml(ym.split("-").reverse().join("/"))} chưa có lịch thế ca nào.</div>`; return; }
+  const counts = {};
+  const ensure = name => (counts[name] ||= { ten: name, vang: 0, the: 0 });
+  inMonth.forEach(s => { if(s.vang) ensure(s.vang).vang++; if(s.the) ensure(s.the).the++; });
+  const rows = Object.values(counts).sort((a, b) => (b.the + b.vang) - (a.the + a.vang) || a.ten.localeCompare(b.ten, "vi"));
+  listEl.innerHTML = rows.map(r => {
+    const parts = [];
+    if(r.the) parts.push(`Đi thế: <strong>${r.the} ca</strong>`);
+    if(r.vang) parts.push(`Nghỉ/vắng: <strong>${r.vang} ca</strong>`);
+    return `<div class="admin-row"><div class="admin-row-body"><div class="admin-row-title">${escapeHtml(r.ten)}</div><div class="admin-row-sub">${parts.join(" · ")}</div></div></div>`;
+  }).join("");
+}
+$("#swapStatsMonth").addEventListener("change", renderSwapStats);
+
+/* --- Nhân sự & PIN --- */
 function openPersonForm(person){
   editingPerson = person || null;
   $("#personFormCard").classList.remove("hidden");
-  $("#personStatus").textContent = "";
-  $("#personStatus").classList.remove("err");
+  $("#personStatus").textContent = ""; $("#personStatus").classList.remove("err");
   if(person){
     $("#personFormTitle").textContent = `Sửa nhân sự: ${person.ten}`;
     $("#admPersonName").value = person.ten;
@@ -3605,106 +3338,50 @@ function openPersonForm(person){
     $("#admPersonIsAdmin").checked = !!person.isAdmin;
   } else {
     $("#personFormTitle").textContent = "Thêm nhân sự mới";
-    $("#admPersonName").value = "";
-    $("#admPersonKip").value = "A";
-    $("#admPersonPin").value = "";
-    $("#admPersonIsAdmin").checked = false;
+    $("#admPersonName").value = ""; $("#admPersonKip").value = "A"; $("#admPersonPin").value = ""; $("#admPersonIsAdmin").checked = false;
   }
   $("#personFormCard").scrollIntoView({ behavior: "smooth", block: "center" });
 }
-
 $("#btnNewPerson").addEventListener("click", () => openPersonForm(null));
-$("#btnCancelPerson").addEventListener("click", () => {
-  editingPerson = null;
-  $("#personFormCard").classList.add("hidden");
-});
-
+$("#btnCancelPerson").addEventListener("click", () => { editingPerson = null; $("#personFormCard").classList.add("hidden"); });
 $("#peopleList").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-edit-person]");
   if(!btn) return;
   const p = adminPeople.find(x => x.row === Number(btn.dataset.editPerson));
   if(p) openPersonForm(p);
 });
-
 $("#btnSavePerson").addEventListener("click", async () => {
-  const st = $("#personStatus");
-  const btn = $("#btnSavePerson");
-  const ten = $("#admPersonName").value.trim();
-  const kip = $("#admPersonKip").value;
-  const pin = $("#admPersonPin").value.trim();
-  const isAdmin = $("#admPersonIsAdmin").checked;
+  const st = $("#personStatus"), btn = $("#btnSavePerson");
+  const ten = $("#admPersonName").value.trim(), kip = $("#admPersonKip").value, pin = $("#admPersonPin").value.trim(), isAdmin = $("#admPersonIsAdmin").checked;
   st.classList.remove("err");
-
   if(!ten){ st.textContent = "Chưa nhập họ tên."; st.classList.add("err"); return; }
   if(!pin || pin.length < 3){ st.textContent = "Mã PIN phải có ít nhất 3 ký tự."; st.classList.add("err"); return; }
-
-  btn.disabled = true;
-  st.textContent = "Đang lưu vào tab Nhân sự…";
+  btn.disabled = true; st.textContent = "Đang lưu vào dữ liệu…";
   try{
-    const d = await api("apiAdminSavePerson", {
-      row: editingPerson ? editingPerson.row : 0,
-      origTen: editingPerson ? editingPerson.ten : "",
-      ten, kip, personPin: pin, isAdmin
-    });
-    if(d.selfPinChanged && d.newPin){
-      session.pin = d.newPin;
-      try{ localStorage.setItem(PIN_KEY, d.newPin); }catch(ex){}
-    }
+    const d = await api("apiAdminSavePerson", { row: editingPerson ? editingPerson.row : 0, origTen: editingPerson ? editingPerson.ten : "", ten, kip, personPin: pin, isAdmin });
+    if(d.selfPinChanged && d.newPin){ session.pin = d.newPin; try{ localStorage.setItem(PIN_KEY, d.newPin); }catch(ex){} }
     if(d.selfUpdated && d.selfPerson){
       if(session.boot) session.boot.person = d.selfPerson;
       if(session.fullBoot) session.fullBoot.person = d.selfPerson;
       cacheUser(d.selfPerson);
-      $("#whoami").textContent = `${d.selfPerson.ten} · Kíp ${d.selfPerson.kip}${d.selfPerson.isAdmin ? " (Admin)" : ""}`;
+      $("#whoami").textContent = formatUserLabel(d.selfPerson);
     }
     applyAdminPayload(d);
     editingPerson = null;
     $("#personFormCard").classList.add("hidden");
-    $("#peopleHint").textContent = `Đã lưu thông tin của ${ten} (Kíp ${kip}) thành công.`;
+    $("#peopleHint").textContent = `Đã lưu thông tin của ${ten} (Kíp ${kip}) vào dữ liệu.`;
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = cleanErr(e);
-    st.classList.add("err");
+    st.textContent = cleanErr(e); st.classList.add("err");
   }
   btn.disabled = false;
 });
 
-/* --- Thống kê thế ca theo tháng --- */
-function renderSwapStats(){
-  const listEl = $("#swapStatsList");
-  if(!listEl) return;
-  const ym = $("#swapStatsMonth").value || (adminTodayIso || todayISO()).slice(0, 7);
-  const inMonth = adminSwaps.filter(s => String(s.ngay || "").startsWith(ym));
-  if(!inMonth.length){
-    listEl.innerHTML = `<div class="entry-empty">Tháng ${escapeHtml(ym.split("-").reverse().join("/"))} chưa có lịch thế ca nào.</div>`;
-    return;
-  }
-  const counts = {};
-  const ensure = name => (counts[name] ||= { ten: name, vang: 0, the: 0 });
-  inMonth.forEach(s => {
-    if(s.vang) ensure(s.vang).vang++;
-    if(s.the) ensure(s.the).the++;
-  });
-  const rows = Object.values(counts).sort((a, b) => (b.the + b.vang) - (a.the + a.vang) || a.ten.localeCompare(b.ten, "vi"));
-  listEl.innerHTML = rows.map(r => {
-    const parts = [];
-    if(r.the) parts.push(`Đi thế: <strong>${r.the} ca</strong>`);
-    if(r.vang) parts.push(`Nghỉ/vắng: <strong>${r.vang} ca</strong>`);
-    return `<div class="admin-row">
-      <div class="admin-row-body">
-        <div class="admin-row-title">${escapeHtml(r.ten)}</div>
-        <div class="admin-row-sub">${parts.join(" · ")}</div>
-      </div>
-    </div>`;
-  }).join("");
-}
-$("#swapStatsMonth").addEventListener("change", renderSwapStats);
-
-/* --- Quản trị Khiếm khuyết (Thêm / Tick xử lý / Xóa / Lọc) --- */
+/* --- Quản trị Khiếm khuyết (Có hộp thoại xác nhận khi tick/bỏ tick) --- */
 function renderAdminDefects(){
-  const listEl = $("#admDefectList");
-  const titleEl = $("#admDefListTitle");
+  const listEl = $("#admDefectList"), titleEl = $("#admDefListTitle");
   if(!listEl) return;
-  const kw = ($("#admDefSearch").value || "").normalize("NFC").trim().toLowerCase();
+  const kwTokens = stripVn($("#admDefSearch").value || "").split(/\s+/).filter(Boolean);
   const sysFilter = $("#admDefSysFilter").value || "";
   const stFilter = $("#admDefStatusFilter").value || "open";
 
@@ -3712,20 +3389,16 @@ function renderAdminDefects(){
     if(stFilter === "open" && d.isResolved) return false;
     if(stFilter === "resolved" && !d.isResolved) return false;
     if(sysFilter && d.he !== sysFilter) return false;
-    if(kw){
-      const hay = [d.nd, d.he, d.ghiChu, vnDate(d.ngay)].join(" ").normalize("NFC").toLowerCase();
-      if(!hay.includes(kw)) return false;
+    if(kwTokens.length){
+      const hay = stripVn([d.nd, d.he, d.ghiChu, vnDate(d.ngay)].join(" "));
+      if(!kwTokens.every(tk => hay.includes(tk))) return false;
     }
     return true;
   });
 
   const openCount = adminDefects.filter(d => !d.isResolved).length;
   titleEl.textContent = `Danh sách khiếm khuyết (${filtered.length} hiển thị · ${openCount} đang tồn tại)`;
-
-  if(!filtered.length){
-    listEl.innerHTML = `<div class="entry-empty">Không có khiếm khuyết nào khớp bộ lọc.</div>`;
-    return;
-  }
+  if(!filtered.length){ listEl.innerHTML = `<div class="entry-empty">Không có khiếm khuyết nào khớp bộ lọc.</div>`; return; }
 
   listEl.innerHTML = filtered.map(d => {
     const badge = d.isResolved
@@ -3733,7 +3406,7 @@ function renderAdminDefects(){
       : `<span class="badge-open">Tồn tại</span>`;
     const meta = [vnDate(d.ngay), d.he, d.ghiChu].filter(Boolean).join(" · ");
     return `<div class="admin-row${d.isResolved ? " resolved" : ""}">
-      <input type="checkbox" class="defect-check" data-toggle-def="${escapeAttr(d.sig)}" data-row="${d.row}"${d.isResolved ? " checked" : ""} title="Tick để đánh dấu Đã xử lý / Tồn tại">
+      <input type="checkbox" class="defect-check" data-toggle-def="${escapeAttr(d.sig)}" data-row="${d.row}"${d.isResolved ? " checked" : ""}>
       <div class="admin-row-body">
         <div class="admin-row-title">${badge}${escapeHtml(capitalizeFirst(d.nd))}</div>
         <div class="admin-row-sub">${escapeHtml(meta)}</div>
@@ -3749,21 +3422,15 @@ function applyAdminDefectsPayload(d){
   renderAdminDefects();
   if(Array.isArray(d.activeDefects)) applyDefects(d.activeDefects);
 }
-
 async function loadAdminDefects(forceMsg = true){
   const st = $("#admDefStatus");
-  if(forceMsg){
-    st.classList.remove("err");
-    st.textContent = "Đang tải danh sách khiếm khuyết…";
-  }
+  if(forceMsg){ st.classList.remove("err"); st.textContent = "Đang tải dữ liệu khiếm khuyết…"; }
   try{
-    const d = await api("apiAdminDefects", {});
-    applyAdminDefectsPayload(d);
+    applyAdminDefectsPayload(await api("apiAdminDefects", {}));
     if(forceMsg) st.textContent = `Đã tải ${adminDefects.length} dòng khiếm khuyết.`;
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = "Chưa tải được khiếm khuyết: " + cleanErr(e);
-    st.classList.add("err");
+    st.textContent = "Chưa tải được: " + cleanErr(e); st.classList.add("err");
   }
 }
 
@@ -3773,31 +3440,18 @@ $("#admDefSysFilter").addEventListener("change", renderAdminDefects);
 $("#admDefStatusFilter").addEventListener("change", renderAdminDefects);
 
 $("#btnAddAdminDefect").addEventListener("click", async () => {
-  const st = $("#admDefStatus");
-  const btn = $("#btnAddAdminDefect");
-  const ngay = $("#admDefDate").value || todayISO();
-  const he = $("#admDefSys").value;
-  const nd = capitalizeFirst($("#admDefText").value);
-  const ghiChu = "";
+  const st = $("#admDefStatus"), btn = $("#btnAddAdminDefect");
+  const ngay = $("#admDefDate").value || todayISO(), he = $("#admDefSys").value, nd = capitalizeFirst($("#admDefText").value);
   st.classList.remove("err");
-
-  if(!nd){
-    st.textContent = "Chưa nhập nội dung khiếm khuyết.";
-    st.classList.add("err");
-    return;
-  }
-
-  btn.disabled = true;
-  st.textContent = "Đang thêm vào tab Khiếm khuyết…";
+  if(!nd){ st.textContent = "Chưa nhập nội dung khiếm khuyết."; st.classList.add("err"); return; }
+  btn.disabled = true; st.textContent = "Đang lưu vào dữ liệu…";
   try{
-    const d = await api("apiAdminAddDefect", { ngay, he, nd, ghiChu });
-    applyAdminDefectsPayload(d);
+    applyAdminDefectsPayload(await api("apiAdminAddDefect", { ngay, he, nd }));
     $("#admDefText").value = "";
-    st.textContent = "Đã thêm khiếm khuyết mới và đồng bộ báo cáo.";
+    st.textContent = "Đã thêm khiếm khuyết vào dữ liệu.";
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = "Chưa thêm được: " + cleanErr(e);
-    st.classList.add("err");
+    st.textContent = "Chưa thêm được: " + cleanErr(e); st.classList.add("err");
   }
   btn.disabled = false;
 });
@@ -3805,253 +3459,87 @@ $("#btnAddAdminDefect").addEventListener("click", async () => {
 $("#admDefectList").addEventListener("change", async (e) => {
   const cb = e.target.closest("input[data-toggle-def]");
   if(!cb) return;
-  const sig = cb.dataset.toggleDef;
-  const row = Number(cb.dataset.row);
-  const resolved = cb.checked;
+  const sig = cb.dataset.toggleDef, row = Number(cb.dataset.row), resolved = cb.checked;
+  const item = adminDefects.find(x => x.row === row && x.sig === sig) || adminDefects.find(x => x.sig === sig);
+  const shortText = item ? item.nd.slice(0, 70) : "khiếm khuyết này";
+  const msg = resolved
+    ? `Xác nhận chuyển "${shortText}" sang trạng thái Đã xử lý?`
+    : `Xác nhận chuyển lại "${shortText}" về trạng thái Tồn tại?`;
+  if(!confirm(msg)){
+    cb.checked = !resolved;
+    return;
+  }
+
   const st = $("#admDefStatus");
   st.classList.remove("err");
-  st.textContent = resolved ? "Đang đánh dấu Đã xử lý…" : "Đang chuyển lại về Tồn tại…";
+  st.textContent = "Đang cập nhật dữ liệu…";
   cb.disabled = true;
   try{
-    const d = await api("apiAdminToggleDefect", { row, origSig: sig, resolved });
-    applyAdminDefectsPayload(d);
-    st.textContent = resolved
-      ? "Đã chuyển sang Đã xử lý (tự điền ngày hôm nay) và cập nhật báo cáo."
-      : "Đã chuyển lại trạng thái Tồn tại và cập nhật báo cáo.";
+    applyAdminDefectsPayload(await api("apiAdminToggleDefect", { row, origSig: sig, resolved }));
+    st.textContent = resolved ? "Đã chuyển sang Đã xử lý và cập nhật dữ liệu." : "Đã chuyển lại về Tồn tại và cập nhật dữ liệu.";
   }catch(e){
     if(handleApiError(e)) return;
-    cb.checked = !resolved;
-    cb.disabled = false;
-    st.textContent = "Chưa cập nhật được: " + cleanErr(e);
-    st.classList.add("err");
+    cb.checked = !resolved; cb.disabled = false;
+    st.textContent = "Chưa cập nhật được: " + cleanErr(e); st.classList.add("err");
   }
 });
 
 $("#admDefectList").addEventListener("click", async (e) => {
   const btn = e.target.closest("button[data-del-def]");
   if(!btn) return;
-  const sig = btn.dataset.delDef;
-  const row = Number(btn.dataset.row);
+  const sig = btn.dataset.delDef, row = Number(btn.dataset.row);
   const item = adminDefects.find(x => x.row === row && x.sig === sig) || adminDefects.find(x => x.sig === sig);
-  const label = item ? item.nd : "khiếm khuyết này";
-  if(!confirm(`Xóa hẳn "${label}" khỏi tab Khiếm khuyết?`)) return;
-
+  if(!confirm(`Xóa hẳn "${item ? item.nd : "khiếm khuyết này"}" khỏi dữ liệu?`)) return;
   const st = $("#admDefStatus");
-  st.classList.remove("err");
-  st.textContent = "Đang xóa khiếm khuyết…";
+  st.classList.remove("err"); st.textContent = "Đang xóa khỏi dữ liệu…";
   btn.disabled = true;
   try{
-    const d = await api("apiAdminDeleteDefect", { row, origSig: sig });
-    applyAdminDefectsPayload(d);
-    st.textContent = "Đã xóa khiếm khuyết và đồng bộ lại báo cáo.";
+    applyAdminDefectsPayload(await api("apiAdminDeleteDefect", { row, origSig: sig }));
+    st.textContent = "Đã xóa khiếm khuyết khỏi dữ liệu.";
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = "Chưa xóa được: " + cleanErr(e);
-    st.classList.add("err");
+    st.textContent = "Chưa xóa được: " + cleanErr(e); st.classList.add("err");
     btn.disabled = false;
   }
 });
 
-/* --- Tra cứu nhật ký Công Tác --- */
-function populateSearchFilters(){
-  const areaSel = $("#searchArea");
-  const typeSel = $("#searchType");
-  if(!areaSel || !typeSel) return;
-  const keepA = areaSel.value;
-  const keepT = typeSel.value;
-  const areas = catalogAreas.length ? catalogAreas : DEFAULT_ZALO_AREAS;
-  const types = catalogTypes.length ? catalogTypes : DEFAULT_ZALO_CATS;
-
-  areaSel.innerHTML = "";
-  areaSel.add(new Option("Tất cả khu vực", ""));
-  areas.filter(a => a !== "Không có công tác").forEach(a => areaSel.add(new Option(a, a)));
-  if(keepA && [...areaSel.options].some(o => o.value === keepA)) areaSel.value = keepA;
-
-  typeSel.innerHTML = "";
-  typeSel.add(new Option("Tất cả phân loại", ""));
-  types.forEach(t => typeSel.add(new Option(t, t)));
-  if(keepT && [...typeSel.options].some(o => o.value === keepT)) typeSel.value = keepT;
-}
-
-function renderSearchResults(items, totalMatched){
-  const card = $("#searchResultCard");
-  const titleEl = $("#searchResultTitle");
-  const listEl = $("#searchResultList");
-  card.classList.remove("hidden");
-  titleEl.textContent = totalMatched > items.length
-    ? `Kết quả: ${items.length}/${totalMatched} dòng gần nhất`
-    : `Kết quả tra cứu (${totalMatched} dòng)`;
-
-  if(!items.length){
-    listEl.innerHTML = `<div class="entry-empty">Không tìm thấy dòng công tác nào khớp điều kiện.</div>`;
-    return;
-  }
-  listEl.innerHTML = items.map(it => {
-    const headTag = [vnDate(it.ngay), it.gio, it.kip].filter(Boolean).join(" · ");
-    const meta = [it.ca, it.area, it.type].filter(Boolean).join(" · ");
-    return `<div class="admin-row">
-      <div class="admin-row-body">
-        <div class="admin-row-title"><span class="badge-kip">${escapeHtml(headTag)}</span>${escapeHtml(it.text)}</div>
-        <div class="admin-row-sub">${escapeHtml(meta)}</div>
-      </div>
-    </div>`;
-  }).join("");
-}
-
-async function runAdminSearch(){
-  const st = $("#searchStatus");
-  const btn = $("#btnRunSearch");
-  st.classList.remove("err");
-  btn.disabled = true;
-  st.textContent = "Đang tra cứu dữ liệu…";
-  try{
-    const r = await api("apiAdminSearchLog", {
-      keyword: $("#searchKeyword").value.trim(),
-      fromDate: $("#searchFrom").value,
-      toDate: $("#searchTo").value,
-      area: $("#searchArea").value,
-      type: $("#searchType").value
-    });
-    adminSearchResults = Array.isArray(r.items) ? r.items : [];
-    renderSearchResults(adminSearchResults, Number(r.totalMatched || adminSearchResults.length));
-    st.textContent = adminSearchResults.length
-      ? `Tìm thấy ${r.totalMatched} dòng khớp.`
-      : "Không có dữ liệu khớp điều kiện.";
-  }catch(e){
-    if(handleApiError(e)) return;
-    st.textContent = "Chưa tra cứu được: " + cleanErr(e);
-    st.classList.add("err");
-  }
-  btn.disabled = false;
-}
-
-$("#btnRunSearch").addEventListener("click", runAdminSearch);
-$("#searchKeyword").addEventListener("keydown", (e) => {
-  if(e.key === "Enter"){ e.preventDefault(); runAdminSearch(); }
-});
-
-$("#btnCopySearch").addEventListener("click", async () => {
-  const st = $("#searchStatus");
-  if(!adminSearchResults.length) return;
-  const lines = adminSearchResults.map(it =>
-    `- ${vnDate(it.ngay)} ${it.gio ? it.gio + " " : ""}[${it.kip || it.ca}${it.area ? " - " + it.area : ""}]: ${it.text}`
-  ).join("\n");
-  let ok = false;
-  try{
-    if(navigator.clipboard && window.isSecureContext){
-      await navigator.clipboard.writeText(lines);
-      ok = true;
-    }
-  }catch(e){}
-  st.classList.remove("err");
-  st.textContent = ok
-    ? `Đã sao chép ${adminSearchResults.length} dòng kết quả tra cứu.`
-    : "Trình duyệt chặn tự sao chép — hãy mở bằng Safari/Chrome để sao chép nhanh.";
-});
-
-/* --- Dán tin nhắn Zalo (mở thẳng cho Admin) --- */
-const ZALO_HEADER_RE = /^(báo cáo(?:\s|$|,)|kính gửi|cc:|hv trạm|i+\.\s|1\s*[-.)]\s*thao tác|2\s*[-.)]\s*công tác|3\s*[-.)]\s*khiếm khuyết|không có (?:thao tác|công tác|khiếm khuyết)\.?$)/i;
-const ZALO_TIME_START_RE = /^\s*(\d{1,2})\s*(?:[hHgG:]|giờ)\s*(\d{1,2})?(?=\s|$|[-–:.,])\s*[-–:.]?\s*(.*)$/i;
-const ZALO_NEW_ACTION_RE = /^(chạy|dừng|ngừng|khởi động|đóng|mở|chuyển|bật|tắt|xả|châm|vệ sinh|kiểm tra|bảo dưỡng|sửa|thay|cấp|nạp)\s+\S/i;
-const ZALO_DANGLING_END_RE = /(,|;|:|(?:^|\s)(?:chạy|dừng|ngừng|mở|đóng|bật|tắt|và|do|vì|tại|ở|kênh|bơm|van|hệ thống))$/i;
-const ZALO_SPLIT_MULTI_RE = /,\s*(?=(?:chạy|dừng|ngừng)\s+(?:lưới quay|máy cào|cào rác|châm shock|clo|bơm hồi|bơm tuần hoàn|cwp))/i;
-
-let zaloDraftRows = [];
-
-function parseZaloItems(rawText, workDate, caIndex){
-  const merged = [];
-  let lastTime = null;
-  let currentGroup = "ops";
-
-  String(rawText || "").split(/\r?\n/).forEach(rawLine => {
-    const line = rawLine.replace(/^[-•*\s]+/, "").trim();
-    if(!line) return;
-    if(/^2\s*[-.)]\s*công tác/i.test(line)){ currentGroup = "job"; return; }
-    if(/^3\s*[-.)]\s*khiếm khuyết/i.test(line)){ currentGroup = "defect"; return; }
-    if(/^1\s*[-.)]\s*thao tác/i.test(line)){ currentGroup = "ops"; return; }
-    if(ZALO_HEADER_RE.test(line)) return;
-
-    const m = line.match(ZALO_TIME_START_RE);
-    if(m){
-      const hh = Number(m[1]);
-      const mm = m[2] !== undefined ? Number(m[2]) : 0;
-      if(hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59){
-        lastTime = { hh, mm, tag: `${String(hh).padStart(2, "0")}h${String(mm).padStart(2, "0")}` };
-        merged.push({ time: lastTime, group: currentGroup, body: (m[3] || "").trim() });
-        return;
-      }
-    }
-
-    if(merged.length && (ZALO_DANGLING_END_RE.test(merged[merged.length - 1].body) || !ZALO_NEW_ACTION_RE.test(line))){
-      merged[merged.length - 1].body = (merged[merged.length - 1].body + " " + line).trim();
-    } else {
-      merged.push({ time: lastTime, group: currentGroup, body: line });
-    }
-  });
-
-  const items = [];
-  merged.forEach(entry => {
-    if(!entry.body) return;
-    entry.body.split(ZALO_SPLIT_MULTI_RE).forEach(part => {
-      const clean = part.replace(/^[\s,;.-]+|[\s,;.-]+$/g, "").trim();
-      if(!clean) return;
-      const text = capitalizeFirst(clean);
-      let itemDate = workDate;
-      let gio = "";
-      let nextDay = false;
-      if(entry.time){
-        gio = entry.time.tag;
-        if(caIndex === 2 && entry.time.hh < 12){
-          itemDate = addDaysISO(workDate, 1);
-          nextDay = true;
-        }
-      }
-      items.push({
-        group: entry.group,
-        ngay: itemDate,
-        nextDay,
-        gio,
-        area: guessZaloArea(text),
-        category: guessZaloCategory(text, entry.group),
-        text
-      });
-    });
-  });
-  return items;
-}
-
-function escapeAttr(v){
-  return String(v ?? "").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-}
-
+/* --- Copy Zalo: giao diện thẻ gọn như tab Trong ca, bấm Sửa mới xổ ô nhập --- */
 function renderZaloPreview(){
-  const wrap = $("#zaloPreviewWrap");
-  const list = $("#zaloPreviewList");
-  const countEl = $("#zaloPreviewCount");
-  if(!zaloDraftRows.length){
-    wrap.classList.add("hidden");
-    list.innerHTML = "";
-    return;
-  }
+  const wrap = $("#zaloPreviewWrap"), list = $("#zaloPreviewList"), countEl = $("#zaloPreviewCount");
+  if(!zaloDraftRows.length){ wrap.classList.add("hidden"); list.innerHTML = ""; return; }
   wrap.classList.remove("hidden");
-  countEl.textContent = `Xem trước & chỉnh nhanh trước khi đẩy (${zaloDraftRows.length} dòng)`;
+  countEl.textContent = `Xem trước trước khi đẩy (${zaloDraftRows.length} dòng)`;
 
-  const areas = getZaloAreaList();
-  const cats = getZaloCatList();
-
+  const areas = getAreaList(), cats = getCatList();
   list.innerHTML = zaloDraftRows.map((row, idx) => {
-    const areaOpts = areas.map(a => `<option value="${escapeAttr(a)}"${a === row.area ? " selected" : ""}>${escapeAttr(a)}</option>`).join("");
-    const catOpts = `<option value="">-- Phân loại --</option>` + cats.map(c => `<option value="${escapeAttr(c)}"${c === row.category ? " selected" : ""}>${escapeAttr(c)}</option>`).join("");
-    const dayBadge = row.nextDay ? `<span class="zalo-badge">Ngày ${vnDate(row.ngay)} (+1 ngày)</span>` : "";
-    return `<div class="zalo-item" data-zidx="${idx}">
-      <div class="zalo-item-top">
-        <input type="text" class="z-gio" value="${escapeAttr(row.gio)}" placeholder="HHhMM">
-        <select class="z-area">${areaOpts}</select>
-        <select class="z-cat">${catOpts}</select>
-        <button type="button" class="zalo-del" title="Xóa dòng này">×</button>
+    const dayBadge = row.nextDay ? `<span class="zalo-badge">+1 ngày</span>` : "";
+    if(zaloEditingIdx === idx){
+      const areaOpts = areas.map(a => `<option value="${escapeAttr(a)}"${a === row.area ? " selected" : ""}>${escapeAttr(a)}</option>`).join("");
+      const catOpts = `<option value="">-- Phân loại --</option>` + cats.map(c => `<option value="${escapeAttr(c)}"${c === row.category ? " selected" : ""}>${escapeAttr(c)}</option>`).join("");
+      return `<div class="zalo-edit-card" data-zidx="${idx}">
+        <div class="zalo-edit-grid">
+          <input type="text" class="z-gio" value="${escapeAttr(row.gio)}" placeholder="HHhMM">
+          <select class="z-area">${areaOpts}</select>
+          <select class="z-cat">${catOpts}</select>
+        </div>
+        <input type="text" class="z-text" value="${escapeAttr(row.text)}">
+        <div class="zalo-edit-foot">
+          <button type="button" class="entry-btn del" data-zact="del">Xóa</button>
+          <button type="button" class="entry-btn done" data-zact="done">Xong</button>
+        </div>
+      </div>`;
+    }
+    const timeBadge = row.gio ? `<span class="entry-time">${escapeHtml(row.gio)}</span>` : "";
+    const meta = [row.area, row.category].filter(Boolean).join(" · ");
+    return `<div class="entry-card" data-zidx="${idx}">
+      <div class="entry-body">
+        <div class="entry-top">${timeBadge}<span>${escapeHtml(capitalizeFirst(row.text))}</span>${dayBadge}</div>
+        ${meta ? `<div class="entry-meta">${escapeHtml(meta)}</div>` : ""}
       </div>
-      <input type="text" class="zalo-item-text z-text" value="${escapeAttr(row.text)}">
-      ${dayBadge}
+      <div class="entry-actions">
+        <button type="button" class="entry-btn edit" data-zact="edit">Sửa</button>
+        <button type="button" class="entry-btn del" data-zact="del">Xóa</button>
+      </div>
     </div>`;
   }).join("");
 }
@@ -4059,7 +3547,8 @@ function renderZaloPreview(){
 function rebuildZaloPreview(){
   const workDate = $("#zaloDate").value || todayISO();
   const caIndex = Math.max(0, SHIFT_ORDER.indexOf($("#zaloShift").value));
-  zaloDraftRows = parseZaloItems($("#zaloText").value, workDate, caIndex);
+  zaloEditingIdx = -1;
+  zaloDraftRows = parseSmartItems($("#zaloText").value, workDate, caIndex, { requireTime: false });
   renderZaloPreview();
 }
 
@@ -4068,35 +3557,40 @@ $("#zaloDate").addEventListener("change", rebuildZaloPreview);
 $("#zaloShift").addEventListener("change", rebuildZaloPreview);
 
 $("#zaloPreviewList").addEventListener("input", (e) => {
-  const card = e.target.closest(".zalo-item");
+  const card = e.target.closest("[data-zidx]");
   if(!card) return;
-  const idx = Number(card.dataset.zidx);
-  const row = zaloDraftRows[idx];
+  const row = zaloDraftRows[Number(card.dataset.zidx)];
   if(!row) return;
   if(e.target.classList.contains("z-gio")) row.gio = e.target.value.trim();
   if(e.target.classList.contains("z-text")) row.text = e.target.value;
 });
 $("#zaloPreviewList").addEventListener("change", (e) => {
-  const card = e.target.closest(".zalo-item");
+  const card = e.target.closest("[data-zidx]");
   if(!card) return;
-  const idx = Number(card.dataset.zidx);
-  const row = zaloDraftRows[idx];
+  const row = zaloDraftRows[Number(card.dataset.zidx)];
   if(!row) return;
   if(e.target.classList.contains("z-area")) row.area = e.target.value;
   if(e.target.classList.contains("z-cat")) row.category = e.target.value;
 });
 $("#zaloPreviewList").addEventListener("click", (e) => {
-  if(!e.target.classList.contains("zalo-del")) return;
-  const card = e.target.closest(".zalo-item");
+  const btn = e.target.closest("button[data-zact]");
+  if(!btn) return;
+  const card = btn.closest("[data-zidx]");
   if(!card) return;
   const idx = Number(card.dataset.zidx);
-  zaloDraftRows.splice(idx, 1);
-  renderZaloPreview();
+  const act = btn.dataset.zact;
+  if(act === "edit"){ zaloEditingIdx = idx; renderZaloPreview(); }
+  else if(act === "done"){ zaloEditingIdx = -1; renderZaloPreview(); }
+  else if(act === "del"){
+    zaloDraftRows.splice(idx, 1);
+    if(zaloEditingIdx === idx) zaloEditingIdx = -1;
+    else if(zaloEditingIdx > idx) zaloEditingIdx--;
+    renderZaloPreview();
+  }
 });
 
 function initAdminTab(){
-  const cur = detectCurrentShift();
-  const today = todayISO();
+  const cur = detectCurrentShift(), today = todayISO();
   if(!$("#zaloDate").value) $("#zaloDate").value = cur.date;
   $("#zaloShift").value = cur.shift;
   if(!$("#swapDate").value) $("#swapDate").value = cur.date;
@@ -4110,72 +3604,54 @@ function initAdminTab(){
 
 $("#btnClearZalo").addEventListener("click", () => {
   $("#zaloText").value = "";
-  zaloDraftRows = [];
+  zaloDraftRows = []; zaloEditingIdx = -1;
   renderZaloPreview();
-  $("#zaloStatus").textContent = "";
-  $("#zaloStatus").classList.remove("err");
+  $("#zaloStatus").textContent = ""; $("#zaloStatus").classList.remove("err");
   $("#zaloText").focus();
 });
 
 $("#btnPushZalo").addEventListener("click", async () => {
-  const st = $("#zaloStatus");
-  const btn = $("#btnPushZalo");
+  const st = $("#zaloStatus"), btn = $("#btnPushZalo");
   st.classList.remove("err");
-
   const workDate = $("#zaloDate").value || todayISO();
   const caIndex = Math.max(0, SHIFT_ORDER.indexOf($("#zaloShift").value));
   const [shiftName] = $("#zaloShift").value.split("|");
   const kip = $("#zaloKip").value;
-
   const items = zaloDraftRows
-    .map(r => ({
-      group: r.group,
-      ngay: r.ngay || workDate,
-      gio: String(r.gio || "").trim(),
-      area: r.area,
-      category: r.category,
-      text: capitalizeFirst(r.text || "")
-    }))
+    .map(r => ({ group: r.group, ngay: r.ngay || workDate, gio: String(r.gio || "").trim(), area: r.area, category: r.category, text: capitalizeFirst(r.text || "") }))
     .filter(r => r.text);
 
-  if(!items.length){
-    st.textContent = "Chưa có dòng công tác nào hợp lệ để đẩy.";
-    st.classList.add("err");
-    return;
-  }
-
+  if(!items.length){ st.textContent = "Chưa có dòng nào hợp lệ để đẩy."; st.classList.add("err"); return; }
   btn.disabled = true;
-  st.textContent = `Đang đẩy ${items.length} dòng lên Sheet…`;
+  st.textContent = `Đang đẩy ${items.length} dòng vào dữ liệu…`;
   try{
-    const res = await api("apiZaloSync", {
-      ngayCa: workDate,
-      caIndex,
-      caLabel: "Ca " + shiftName,
-      kip,
-      items
-    });
+    const res = await api("apiZaloSync", { ngayCa: workDate, caIndex, caLabel: "Ca " + shiftName, kip, items });
     const added = res && typeof res.added === "number" ? res.added : items.length;
     const skipped = res && typeof res.skipped === "number" ? res.skipped : 0;
     st.textContent = skipped > 0
-      ? `Đã ghi mới ${added} dòng (bỏ qua ${skipped} dòng đã có) và tự sắp xếp giờ.`
-      : `Đã ghi ${added} dòng lên Google Sheets và tự sắp xếp giờ thành công.`;
-    if(added > 0){
-      $("#zaloText").value = "";
-      zaloDraftRows = [];
-      renderZaloPreview();
-    }
+      ? `Đã lưu ${added} dòng vào dữ liệu (bỏ qua ${skipped} dòng đã có).`
+      : `Đã lưu ${added} dòng vào dữ liệu.`;
+    if(added > 0){ $("#zaloText").value = ""; zaloDraftRows = []; zaloEditingIdx = -1; renderZaloPreview(); }
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = "Chưa đẩy được lên Sheet: " + cleanErr(e);
-    st.classList.add("err");
+    st.textContent = "Chưa đẩy được vào dữ liệu: " + cleanErr(e); st.classList.add("err");
   }
   btn.disabled = false;
 });
 
+function openSearchPage(){
+  $$(".tab").forEach(x => x.classList.remove("active"));
+  $$("[data-page]").forEach(p => p.classList.toggle("hidden", p.dataset.page !== "search"));
+  $("#btnOpenSearch").classList.add("active");
+  populateSearchFilters();
+  window.scrollTo({ top: 0, behavior: "instant" });
+  setTimeout(() => $("#searchKeyword").focus(), 120);
+}
+
 function switchTab(targetTab){
-  if(targetTab === "admin" && !(session.boot && session.boot.person && session.boot.person.isAdmin)){
-    targetTab = "general";
-  }
+  if(targetTab === "admin" && !(session.boot && session.boot.person && session.boot.person.isAdmin)) targetTab = "general";
+  activeMainTab = targetTab;
+  $("#btnOpenSearch").classList.remove("active");
   $$(".tab").forEach(x=>x.classList.toggle("active", x.dataset.tab === targetTab));
   $$("[data-page]").forEach(p=>p.classList.toggle("hidden", p.dataset.page !== targetTab));
   syncDraftToServer(false, false);
@@ -4185,42 +3661,25 @@ function switchTab(targetTab){
     syncDraftToServer(true, false);
     if(prevShiftLoadedKey !== currentShiftKey()){
       ensurePrevShiftLoaded().then(() => {
-        if(!document.querySelector('[data-page="report"]').classList.contains("hidden")){
-          $("#reportText").value = buildMailReport();
-        }
+        if(!document.querySelector('[data-page="report"]').classList.contains("hidden")) $("#reportText").value = buildMailReport();
       });
     }
   }
   if(targetTab === "prev") loadPrevShiftFromServer(true);
-  if(targetTab === "during"){
-    refreshState();
-  }
-  if(targetTab === "admin"){
-    if(!adminLoaded) loadAdminData(false);
-  }
+  if(targetTab === "during") refreshState();
+  if(targetTab === "admin" && !adminLoaded) loadAdminData(false);
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-$$(".tab").forEach(btn=>btn.addEventListener("click",()=>{
-  switchTab(btn.dataset.tab);
-}));
+$$(".tab").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
 
 function serializePhase(p){
-  const obj = {};
-  const groups = {};
-  $$("[data-f]", p).forEach(e => {
-    const key = e.dataset.f;
-    (groups[key] ??= []).push(e);
-  });
-
+  const obj = {}, groups = {};
+  $$("[data-f]", p).forEach(e => { (groups[e.dataset.f] ??= []).push(e); });
   for(const [key, els] of Object.entries(groups)){
-    if(els[0].type === "checkbox"){
-      obj[key] = els.filter(x => x.checked).map(x => x.value);
-    } else if(els.length === 1){
-      obj[key] = els[0].value;
-    } else {
-      obj[key] = els.map(x => x.value);
-    }
+    if(els[0].type === "checkbox") obj[key] = els.filter(x => x.checked).map(x => x.value);
+    else if(els.length === 1) obj[key] = els[0].value;
+    else obj[key] = els.map(x => x.value);
   }
   return obj;
 }
@@ -4228,11 +3687,7 @@ function serializePhase(p){
 function restorePhase(p, obj = {}){
   if(!obj) return;
   const groups = {};
-  $$("[data-f]", p).forEach(e => {
-    const key = e.dataset.f;
-    (groups[key] ??= []).push(e);
-  });
-
+  $$("[data-f]", p).forEach(e => { (groups[e.dataset.f] ??= []).push(e); });
   for(const [key, els] of Object.entries(groups)){
     if(!(key in obj)) continue;
     const v = obj[key];
@@ -4240,11 +3695,9 @@ function restorePhase(p, obj = {}){
       const arr = Array.isArray(v) ? v : [];
       els.forEach(e => e.checked = arr.includes(e.value));
     } else if(Array.isArray(v)){
-      els.forEach((e, i) => {
-        if(v[i] !== undefined) e.value = v[i];
-      });
-    } else {
-      if(els[0]) els[0].value = v ?? "";
+      els.forEach((e, i) => { if(v[i] !== undefined) e.value = v[i]; });
+    } else if(els[0]){
+      els[0].value = v ?? "";
     }
   }
   updateCheckboxVisuals(p);
@@ -4253,17 +3706,14 @@ function restorePhase(p, obj = {}){
 
 function saveDraft(){
   try{
-    const data={
+    localStorage.setItem(STORE_KEY, JSON.stringify({
       workDate:$("#workDate").value, kip:$("#kip").value, shift:$("#shift").value,
       staff:$("#staff").value, prevShiftOps, prevShiftJobs, prevShiftDefects, currentDefects,
-      curShiftEntries, curShiftDefects,
-      jobText:$("#jobText").value,
-      handoverPeople:$("#handoverPeople").value,
-      receivePeople:$("#receivePeople").value,
+      curShiftEntries, curShiftDefects, jobText:$("#jobText").value,
+      handoverPeople:$("#handoverPeople").value, receivePeople:$("#receivePeople").value,
       finalizedTime, localUpdatedAtMs,
       receive:serializePhase(receivePhase), handover:serializePhase(handoverPhase)
-    };
-    localStorage.setItem(STORE_KEY,JSON.stringify(data));
+    }));
   }catch(e){}
 }
 
@@ -4279,10 +3729,7 @@ function loadDraft(){
     if(Array.isArray(d.prevShiftJobs)) prevShiftJobs = d.prevShiftJobs;
     if(Array.isArray(d.prevShiftDefects)) prevShiftDefects = d.prevShiftDefects;
     $("#previousAbnormal").textContent = formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false);
-    if(Array.isArray(d.currentDefects)){
-      currentDefects = d.currentDefects;
-      $("#issues").textContent = formatDefects(currentDefects, "sec4", false);
-    }
+    if(Array.isArray(d.currentDefects)){ currentDefects = d.currentDefects; $("#issues").textContent = formatDefects(currentDefects, "sec4", false); }
     if(Array.isArray(d.curShiftEntries)) curShiftEntries = d.curShiftEntries;
     if(Array.isArray(d.curShiftDefects)) curShiftDefects = d.curShiftDefects;
     if(d.jobText !== undefined) $("#jobText").value = d.jobText;
@@ -4299,42 +3746,24 @@ function loadDraft(){
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") {
-    saveDraft();
-    syncDraftToServer(true, true);
-  } else if (document.visibilityState === "visible" && session.pin) {
+  if (document.visibilityState === "hidden") { saveDraft(); syncDraftToServer(true, true); }
+  else if (document.visibilityState === "visible" && session.pin) {
     const now = Date.now();
-    if(now - lastVisibilityCheckMs > 5000){
-      lastVisibilityCheckMs = now;
-      refreshState();
-    }
+    if(now - lastVisibilityCheckMs > 5000){ lastVisibilityCheckMs = now; refreshState(); }
   }
 });
-window.addEventListener("pagehide", () => {
-  saveDraft();
-  syncDraftToServer(true, true);
-});
+window.addEventListener("pagehide", () => { saveDraft(); syncDraftToServer(true, true); });
 
 initAdminTab();
 refreshDuringFormFields();
 if(!$("#histDate").value){ const _c = detectCurrentShift(); $("#histDate").value = _c.date; $("#histShift").value = String(Math.max(0, SHIFT_ORDER.indexOf(_c.shift))); }
 draftLoaded = loadDraft();
 setCurrentDateIfEmpty();
-if(!draftLoaded){
-  syncRoster(false);
-}
-
+if(!draftLoaded) syncRoster(false);
 renderDuringLists();
-if(!$("#issues").textContent.trim()){
-  $("#issues").textContent = formatDefects(currentDefects, "sec4", false);
-}
+if(!$("#issues").textContent.trim()) $("#issues").textContent = formatDefects(currentDefects, "sec4", false);
 updateHandoverBadge();
-
-[receivePhase, handoverPhase].forEach(p => {
-  updateCheckboxVisuals(p);
-  updatePanelVisibility(p);
-});
-
+[receivePhase, handoverPhase].forEach(p => { updateCheckboxVisuals(p); updatePanelVisibility(p); });
 updateWriterUI(null);
 setInterval(applyEditLock, 30000);
 startup();
