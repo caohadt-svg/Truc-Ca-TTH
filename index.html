@@ -2896,7 +2896,7 @@ function syncAdminVisibility(person){
   const isLoggedIn = !!(person && person.ten);
   const isAdmin = !!(person && person.isAdmin);
   $("#btnSwitchUser").classList.toggle("hidden", !isLoggedIn);
-  $("#btnOpenSearch").classList.toggle("hidden", !isLoggedIn);
+  $("#btnOpenSearch").classList.toggle("hidden", !isAdmin);
   const admBtn = $("#tabAdminBtn");
   if(admBtn) admBtn.classList.toggle("hidden", !isAdmin);
   if(!isAdmin){
