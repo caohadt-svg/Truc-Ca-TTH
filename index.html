@@ -1558,7 +1558,7 @@ const SHIFT_SHORT_NAMES = ["Sáng", "Chiều", "Khuya"];
 function validateTimeInShift(caIdx, hh, mm, gio, lineNum){
   const startMin = (SHIFT_START_HOURS[caIdx] ?? 7) * 60;
   const minKey = startMin - SHIFT_GRACE_MIN;
-  const maxKey = startMin + 8 * 60 + SHIFT_GRACE_MIN;
+  const maxKey = startMin + 8 * 60;
   const isAfterMid = (caIdx === 2 && hh < 12);
   const entryKey = (isAfterMid ? 1440 : 0) + hh * 60 + mm;
   if(entryKey < minKey || entryKey > maxKey){
