@@ -2807,8 +2807,9 @@ $("#btnJobSave").addEventListener("click", async () => {
     return;
   }
 
-  // Ghi mới: tự tách khoảng giờ & tự nhận diện không dấu
-  const smartItems = parseSmartItems(rawText, workDateNow, shiftIdxNow, { requireTime: true });
+  // Ghi mới: tự tách khoảng giờ, tự nhận diện không dấu & tự copy sẵn mẫu Zalo
+  const cleanRaw = rawText.replace(/^báo\s+cáo\s+tc[\s,.]*(?:tklm|tk)[\s,.]*mt\s*:?\s*/i, "").trim();
+  const smartItems = parseSmartItems(cleanRaw, workDateNow, shiftIdxNow, { requireTime: true });
   if(!smartItems.length){
     st.textContent = "Chưa có dòng nội dung hợp lệ.";
     st.classList.add("err");
@@ -2835,6 +2836,37 @@ $("#btnJobSave").addEventListener("click", async () => {
   const sig = JSON.stringify(payloadItems);
   if(sig !== pendingSig){ pendingSig = sig; pendingReqId = makeReqId(); }
 
+  const zaloLines = cleanRaw
+    .split(/\r?\n/)
+    .map(l => l.replace(/^[-•*\s]+/, "").trim())
+    .filter(Boolean);
+  let zaloMsg = "";
+  if(zaloLines.length === 1){
+    const s = zaloLines[0];
+    const mr = s.match(SMART_TIME_RANGE_RE);
+    const ms = s.match(SMART_TIME_START_RE);
+    const body = mr ? (mr[5] || "").trim() : (ms ? (ms[3] || "").trim() : s);
+    zaloMsg = "Báo cáo TC, TKLM, MT: " + capitalizeFirst(body);
+  } else {
+    zaloMsg = "Báo cáo TC, TKLM, MT:\n" + zaloLines.map(l =>
+      (SMART_TIME_RANGE_RE.test(l) || SMART_TIME_START_RE.test(l)) ? ("- " + l) : l
+    ).join("\n");
+  }
+
+  let copiedZalo = false;
+  try{
+    if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(zaloMsg); copiedZalo = true; }
+  }catch(e){}
+  if(!copiedZalo){
+    const ta = document.createElement("textarea");
+    ta.value = zaloMsg;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, 999999);
+    try{ copiedZalo = document.execCommand("copy"); }catch(e){}
+    ta.remove();
+  }
+
   btn.disabled = true;
   st.textContent = "Đang lưu vào dữ liệu…";
   try{
@@ -2848,12 +2880,13 @@ $("#btnJobSave").addEventListener("click", async () => {
     pendingSig = ""; pendingReqId = "";
     if(session.boot) session.boot.writer = session.boot.person.ten;
     const cnt = r.count || payloadItems.length;
+    const zaloNote = copiedZalo ? " (đã copy sẵn để dán Zalo)" : "";
     if(r.duplicate){
-      st.textContent = `Nội dung này đã được lưu trước đó (${cnt} mục).`;
+      st.textContent = `Nội dung này đã được lưu trước đó (${cnt} mục)${zaloNote}.`;
     } else if(cnt === 1 && r.gio){
-      st.textContent = `Đã lưu mục ${r.gio} vào dữ liệu.`;
+      st.textContent = `Đã lưu mục ${r.gio} vào dữ liệu${zaloNote}.`;
     } else {
-      st.textContent = `Đã lưu ${cnt} mục vào dữ liệu.`;
+      st.textContent = `Đã lưu ${cnt} mục vào dữ liệu${zaloNote}.`;
     }
     markDirty(); saveDraft(); syncDraftToServer(true, false);
   }catch(e){
