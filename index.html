@@ -3115,9 +3115,12 @@ function populateSearchFilters(){
 function renderSearchResults(items, totalMatched){
   const card = $("#searchResultCard"), titleEl = $("#searchResultTitle"), listEl = $("#searchResultList");
   card.classList.remove("hidden");
-  titleEl.textContent = totalMatched > items.length ? `Kết quả: ${items.length}/${totalMatched} dòng gần nhất` : `Kết quả tra cứu (${totalMatched} dòng)`;
-  if(!items.length){ listEl.innerHTML = `<div class="entry-empty">Không tìm thấy dữ liệu khớp điều kiện.</div>`; return; }
-  listEl.innerHTML = items.map(it => {
+  const shown = items.slice(0, 300);
+  titleEl.textContent = totalMatched > shown.length
+    ? `Hiển thị ${shown.length}/${totalMatched} dòng gần nhất (Sao chép lấy đủ ${totalMatched})`
+    : `Kết quả tra cứu (${totalMatched} dòng)`;
+  if(!shown.length){ listEl.innerHTML = `<div class="entry-empty">Không tìm thấy dữ liệu khớp điều kiện.</div>`; return; }
+  listEl.innerHTML = shown.map(it => {
     const headTag = [vnDate(it.ngay), it.gio, it.kip].filter(Boolean).join(" · ");
     const meta = [it.ca, it.area, it.type].filter(Boolean).join(" · ");
     return `<div class="admin-row">
