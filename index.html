@@ -118,6 +118,12 @@ button{cursor:pointer}
   padding:9px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
 }
 .entry-card.is-editing{border-color:var(--orange-brand);background:var(--soft);box-shadow:0 0 0 2px rgba(234,88,12,0.12)}
+.entry-card.is-pending{background:#f8fafc;border-style:dashed;border-color:#cbd5e1}
+.entry-card.is-pending .entry-top{color:#475569}
+.entry-card.is-deleting{background:#f8fafc;border-style:dashed;border-color:#cbd5e1;opacity:.62}
+.entry-card.is-error{background:#fef2f2;border-color:#fca5a5}
+.entry-state{font-size:12px;margin-top:4px;font-weight:700;color:#64748b}
+.entry-state.err{color:var(--danger)}
 .entry-body{flex:1;min-width:0}
 .entry-top{font-size:14.5px;line-height:1.45;color:#1e293b;word-break:break-word}
 .entry-time{
@@ -242,6 +248,7 @@ textarea.job-input-compact{min-height:100px}
 .btn:disabled{opacity:.55;cursor:default}
 .status{font-size:13px;margin-top:8px;color:var(--ok);font-weight:700}
 .status.err, .hint.err{color:var(--danger)}
+.status.pending{color:#64748b}
 input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475569;cursor:not-allowed;opacity:1}
 .lockbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fef3c7;border:1px solid #fcd34d;border-radius:12px;padding:8px 12px;margin:8px 0 0;font-size:13.5px;font-weight:700;color:#92400e}
 .lockbar.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
@@ -478,7 +485,10 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
   <!-- TAB 2: THAO TÁC CA TRƯỚC -->
   <section data-page="prev" class="hidden">
     <div class="card">
-      <h2 class="card-title">Thao tác / Công tác ca trước</h2>
+      <div class="card-head">
+        <h2 class="card-title">Thao tác / Công tác ca trước</h2>
+        <button class="btn sm" type="button" id="btnReloadPrev">Tải lại</button>
+      </div>
       <p class="hint" id="prevShiftHint">Đang tự động lấy dữ liệu ca trước…</p>
       <div id="previousAbnormal" class="readonly-box"></div>
     </div>
@@ -856,7 +866,8 @@ const app = document.getElementById('app');
 
 const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxzAHygzgTbZlrT6JpiUbwhkxsStm6mEGEHvRLx2wsaepebPE91by16TVut512d21Db/exec";
 
-const APP_VERSION = "2026.12.17.1";
+const APP_VERSION = "2026.12.17.2";
+const QUEUE_KEY = "qt_shift_queue_v1";
 const PIN_KEY = "qt_shift_pin";
 const CID_KEY = "qt_shift_cid";
 const USER_KEY = "qt_shift_user";
@@ -931,6 +942,10 @@ let prevShiftLoadingPromise = null;
 let draftLoaded = false;
 let pendingSig = "";
 let pendingReqId = "";
+let pendingQueue = [];
+let queueRunning = false;
+let lastAppendSubmitSig = "";
+let lastAppendSubmitMs = 0;
 let histMailData = null;
 let histHandoverSource = "next";
 let histTouched = false;
@@ -1618,6 +1633,105 @@ function formatOpsEntries(compact=false){ return formatOpsLines(entriesToRawLine
 function formatJobEntries(compact=false){ return formatJobLines(entriesToRawLines(getJobEntries()), compact); }
 function formatInShiftDefectEntries(compact=false){ return formatInShiftDefectLines(entriesToRawLines(getDefectEntries()), compact); }
 
+function getPendingOpsForShift(shiftKey){
+  return pendingQueue.filter(op => op && op.shiftKey === shiftKey);
+}
+function pendingQueueCountForShift(shiftKey){
+  return getPendingOpsForShift(shiftKey).length;
+}
+function saveQueue(){
+  try{ localStorage.setItem(QUEUE_KEY, JSON.stringify(pendingQueue)); }catch(e){}
+}
+function loadQueue(){
+  try{
+    const raw = localStorage.getItem(QUEUE_KEY);
+    if(!raw){ pendingQueue = []; return; }
+    const arr = JSON.parse(raw);
+    const cutoff = Date.now() - 86400000;
+    pendingQueue = Array.isArray(arr) ? arr.filter(op => op && op.id && op.kind && (op.createdAt || 0) >= cutoff) : [];
+  }catch(e){ pendingQueue = []; }
+}
+function setJobStatus(text, mode = "ok"){
+  const st = $("#jobStatus");
+  if(!st) return;
+  st.classList.remove("err", "pending");
+  if(mode === "err") st.classList.add("err");
+  else if(mode === "pending") st.classList.add("pending");
+  st.textContent = text || "";
+}
+function calcSortKeyForTime(caIdx, hh, mm){
+  const isAfterMid = (caIdx === 2 && hh < 12);
+  return (isAfterMid ? 1440 : 0) + hh * 60 + mm;
+}
+function getMergedDisplayLists(){
+  const sk = currentShiftKey();
+  const baseLogs = curShiftEntries.map(e => Object.assign({}, e));
+  const baseDefs = curShiftDefects.map(e => Object.assign({}, e));
+  const ops = getPendingOpsForShift(sk);
+
+  const matchTarget = (arr, t) => {
+    if(!t) return -1;
+    let idx = arr.findIndex(e => !e._isTemp && e.sheet === t.sheet && e.row === Number(t.row) && e.sig === t.sig);
+    if(idx < 0) idx = arr.findIndex(e => !e._isTemp && e.sheet === t.sheet && e.sig === t.sig);
+    return idx;
+  };
+
+  ops.forEach(op => {
+    if(op.kind === "update" && op.target && op.preview){
+      const fromArr = op.target.sheet === "defect" ? baseDefs : baseLogs;
+      const toArr = op.preview.sheet === "defect" ? baseDefs : baseLogs;
+      const idx = matchTarget(fromArr, op.target);
+      if(idx >= 0){
+        const item = Object.assign({}, fromArr[idx], op.preview, {
+          _syncState: op.status === "error" ? "error" : "sending",
+          _opId: op.id,
+          _errMsg: op.errMsg || ""
+        });
+        if(fromArr !== toArr){
+          fromArr.splice(idx, 1);
+          toArr.push(item);
+        } else {
+          fromArr[idx] = item;
+        }
+      }
+    } else if(op.kind === "delete" && op.target){
+      const arr = op.target.sheet === "defect" ? baseDefs : baseLogs;
+      const idx = matchTarget(arr, op.target);
+      if(idx >= 0){
+        arr[idx]._syncState = op.status === "error" ? "del-error" : "deleting";
+        arr[idx]._opId = op.id;
+        arr[idx]._errMsg = op.errMsg || "";
+      }
+    } else if(op.kind === "append" && Array.isArray(op.displayItems)){
+      op.displayItems.forEach(d => {
+        const entry = {
+          sheet: d.group === "defect" ? "defect" : "log",
+          row: 0,
+          sig: d.tempId || op.id,
+          group: d.group,
+          gio: d.gio,
+          area: d.area,
+          type: d.type || "",
+          text: d.text,
+          key: d.key,
+          _isTemp: true,
+          _syncState: op.status === "error" ? "error" : "sending",
+          _opId: op.id,
+          _errMsg: op.errMsg || ""
+        };
+        if(d.group === "defect") baseDefs.push(entry);
+        else baseLogs.push(entry);
+      });
+    }
+  });
+
+  return {
+    ops: sortEntriesChronological(baseLogs.filter(e => e.group === "ops")),
+    job: sortEntriesChronological(baseLogs.filter(e => e.group !== "ops")),
+    defect: sortEntriesChronological(baseDefs)
+  };
+}
+
 function formatPrevCombined(opsArr, jobsArr, defsArr, compact=false){
   const prevIdx = (getShiftIndex() + 2) % 3;
   const sep = compact ? "\n" : "\n\n";
@@ -1639,21 +1753,50 @@ function renderEntryCardList(container, entries, emptyText, includeRoutine){
     parts.push(`<div class="entry-empty">- ${escapeHtml(emptyText)}</div>`);
   } else {
     entries.forEach(e => {
-      const isEditing = editingEntry && editingEntry.sheet === e.sheet && editingEntry.sig === e.sig && editingEntry.row === e.row;
+      const syncState = e._syncState || "";
+      const isEditing = !syncState && editingEntry && editingEntry.sheet === e.sheet && editingEntry.sig === e.sig && editingEntry.row === e.row;
       const metaParts = [];
       if(e.area) metaParts.push(e.area);
       if(e.type && e.sheet === "log") metaParts.push(e.type);
       const timeBadge = e.gio ? `<span class="entry-time">${escapeHtml(e.gio)}</span>` : "";
-      const actionsHtml = canEdit
-        ? `<div class="entry-actions">
-             <button type="button" class="entry-btn edit" data-act="edit" data-sheet="${escapeHtml(e.sheet)}" data-row="${e.row}" data-sig="${escapeHtml(e.sig)}">Sửa</button>
-             <button type="button" class="entry-btn del" data-act="del" data-sheet="${escapeHtml(e.sheet)}" data-row="${e.row}" data-sig="${escapeHtml(e.sig)}">Xóa</button>
-           </div>`
-        : "";
-      parts.push(`<div class="entry-card${isEditing ? " is-editing" : ""}">
+
+      let cardCls = "entry-card";
+      let stateHtml = "";
+      let actionsHtml = "";
+
+      if(syncState === "sending"){
+        cardCls += " is-pending";
+        stateHtml = `<div class="entry-state">Đang gửi…</div>`;
+      } else if(syncState === "deleting"){
+        cardCls += " is-deleting";
+        stateHtml = `<div class="entry-state">Đang xóa…</div>`;
+      } else if(syncState === "error"){
+        cardCls += " is-error";
+        stateHtml = `<div class="entry-state err">Chưa lưu được: ${escapeHtml(e._errMsg || "Lỗi kết nối")}</div>`;
+        actionsHtml = `<div class="entry-actions">
+          <button type="button" class="entry-btn edit" data-act="retry" data-opid="${escapeAttr(e._opId)}">Gửi lại</button>
+          <button type="button" class="entry-btn del" data-act="discard" data-opid="${escapeAttr(e._opId)}">Hủy</button>
+        </div>`;
+      } else if(syncState === "del-error"){
+        cardCls += " is-error";
+        stateHtml = `<div class="entry-state err">Chưa xóa được: ${escapeHtml(e._errMsg || "Lỗi kết nối")}</div>`;
+        actionsHtml = `<div class="entry-actions">
+          <button type="button" class="entry-btn edit" data-act="retry" data-opid="${escapeAttr(e._opId)}">Gửi lại</button>
+          <button type="button" class="entry-btn" data-act="discard" data-opid="${escapeAttr(e._opId)}">Giữ lại</button>
+        </div>`;
+      } else if(canEdit){
+        if(isEditing) cardCls += " is-editing";
+        actionsHtml = `<div class="entry-actions">
+          <button type="button" class="entry-btn edit" data-act="edit" data-sheet="${escapeHtml(e.sheet)}" data-row="${e.row}" data-sig="${escapeHtml(e.sig)}">Sửa</button>
+          <button type="button" class="entry-btn del" data-act="del" data-sheet="${escapeHtml(e.sheet)}" data-row="${e.row}" data-sig="${escapeHtml(e.sig)}">Xóa</button>
+        </div>`;
+      }
+
+      parts.push(`<div class="${cardCls}">
         <div class="entry-body">
           <div class="entry-top">${timeBadge}<span class="entry-text">${escapeHtml(capitalizeFirst(e.text))}</span></div>
           ${metaParts.length ? `<div class="entry-meta">${escapeHtml(metaParts.join(" · "))}</div>` : ""}
+          ${stateHtml}
         </div>
         ${actionsHtml}
       </div>`);
@@ -1664,9 +1807,10 @@ function renderEntryCardList(container, entries, emptyText, includeRoutine){
 }
 
 function renderDuringLists(){
-  renderEntryCardList($("#duringOpsList"), getOpsEntries(), NO_OPS_TEXT, true);
-  renderEntryCardList($("#duringJobList"), getJobEntries(), NO_JOB_TEXT, false);
-  renderEntryCardList($("#duringDefectList"), getDefectEntries(), NO_INSHIFT_DEFECT_TEXT, false);
+  const merged = getMergedDisplayLists();
+  renderEntryCardList($("#duringOpsList"), merged.ops, NO_OPS_TEXT, true);
+  renderEntryCardList($("#duringJobList"), merged.job, NO_JOB_TEXT, false);
+  renderEntryCardList($("#duringDefectList"), merged.defect, NO_INSHIFT_DEFECT_TEXT, false);
 }
 
 function setCurrentShiftEntries(entries, defectEntries){
@@ -2065,12 +2209,16 @@ $("#copyGroupReport").addEventListener("click",async()=>{
   $("#reportText").value = content;
   await copyText(content, "Đã sao chép BC đầu ca.");
 });
+function pendingReportNote(){
+  const cnt = pendingQueueCountForShift(currentShiftKey());
+  return cnt > 0 ? ` (Lưu ý: còn ${cnt} mục đang gửi/chưa lưu ở tab Trong ca)` : "";
+}
 $("#copyDuringReport").addEventListener("click",async()=>{
   if(!confirmCopy()) return;
   const content = buildDuringReport();
   $("#reportTitle").textContent = "BC cuối ca";
   $("#reportText").value = content;
-  await copyText(content, "Đã sao chép BC cuối ca.");
+  await copyText(content, "Đã sao chép BC cuối ca." + pendingReportNote());
 });
 $("#copyMailReport").addEventListener("click",async()=>{
   if(!confirmCopy()) return;
@@ -2078,7 +2226,7 @@ $("#copyMailReport").addEventListener("click",async()=>{
   const content = buildMailReport();
   $("#reportTitle").textContent = "BC Mail";
   $("#reportText").value = content;
-  await copyText(content, "Đã sao chép BC Mail.");
+  await copyText(content, "Đã sao chép BC Mail." + pendingReportNote());
 });
 
 /* ====== TRUY XUẤT BC MAIL CA ĐÃ TRỰC ====== */
@@ -2585,7 +2733,7 @@ function applyPrevShiftData(prev){
   saveDraft();
 }
 
-async function loadPrevShiftFromServer(force = true){
+async function loadPrevShiftFromServer(force = false){
   const hint = $("#prevShiftHint");
   if(!session.pin) return;
   const key = currentShiftKey();
@@ -2594,7 +2742,7 @@ async function loadPrevShiftFromServer(force = true){
   hint.textContent = "Đang tải dữ liệu ca trước…";
   prevShiftLoadingPromise = (async () => {
     try{
-      applyPrevShiftData(await api("apiPrevShift", { ngayCa: $("#workDate").value, caIndex: getShiftIndex() }));
+      applyPrevShiftData(await api("apiPrevShift", { ngayCa: $("#workDate").value, caIndex: getShiftIndex(), force: !!force }));
     }catch(e){
       if(handleApiError(e)) return;
       networkOffline = true;
@@ -2604,6 +2752,7 @@ async function loadPrevShiftFromServer(force = true){
   })();
   return prevShiftLoadingPromise;
 }
+$("#btnReloadPrev").addEventListener("click", () => loadPrevShiftFromServer(true));
 async function ensurePrevShiftLoaded(){
   if(prevShiftLoadedKey !== currentShiftKey()) await loadPrevShiftFromServer(false);
 }
@@ -2704,11 +2853,10 @@ $("#btnCancelEdit").addEventListener("click", () => {
 });
 
 $("#btnReloadDuring").addEventListener("click", async () => {
-  const st = $("#jobStatus");
-  st.classList.remove("err");
-  st.textContent = "Đang tải lại dữ liệu…";
+  setJobStatus("Đang tải lại dữ liệu…", "pending");
   await fullRefresh();
-  st.textContent = "Đã đồng bộ dữ liệu mới nhất.";
+  const rem = pendingQueueCountForShift(currentShiftKey());
+  setJobStatus(rem > 0 ? `Đã đồng bộ dữ liệu (còn ${rem} mục đang gửi/chưa lưu).` : "Đã đồng bộ dữ liệu mới nhất.", rem > 0 ? "pending" : "ok");
 });
 
 function findEntryByMeta(sheet, row, sig){
@@ -2716,49 +2864,151 @@ function findEntryByMeta(sheet, row, sig){
   return list.find(e => e.row === Number(row) && e.sig === sig) || list.find(e => e.sig === sig) || null;
 }
 
-async function handleDeleteEntry(entry){
+async function processPendingQueue(){
+  if(queueRunning || !session.pin) return;
+  queueRunning = true;
+  try{
+    while(session.pin){
+      const op = pendingQueue.find(x => x && x.status === "sending");
+      if(!op) break;
+
+      if(op.shiftKey !== currentShiftKey()){
+        op.status = "error";
+        op.errMsg = "Mục này thuộc ca khác — mở đúng ca rồi bấm Gửi lại hoặc Hủy.";
+        saveQueue();
+        renderDuringLists();
+        continue;
+      }
+
+      try{
+        let r = null;
+        if(op.kind === "append"){
+          r = await api("apiAppend", { items: op.payloadItems, reqId: op.reqId });
+        } else if(op.kind === "update"){
+          r = await api("apiUpdateEntry", op.payload);
+        } else if(op.kind === "delete"){
+          r = await api("apiDeleteEntry", op.payload);
+        }
+
+        const idx = pendingQueue.findIndex(x => x.id === op.id);
+        if(idx >= 0) pendingQueue.splice(idx, 1);
+        saveQueue();
+
+        if(r){
+          if(Array.isArray(r.curShiftEntries)) curShiftEntries = r.curShiftEntries;
+          if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
+          if(Array.isArray(r.defects)) applyDefects(r.defects);
+        }
+        if(session.boot) session.boot.writer = session.boot.person.ten;
+        renderDuringLists();
+        renderWriterBox(session.boot);
+
+        const hasMoreSending = pendingQueue.some(x => x && x.status === "sending" && x.shiftKey === currentShiftKey());
+        if(!hasMoreSending){
+          if(op.kind === "append"){
+            const cnt = (r && r.count) || (op.payloadItems ? op.payloadItems.length : 1);
+            const zaloNote = op.copiedZalo ? " (đã copy sẵn để dán Zalo)" : "";
+            if(r && r.duplicate) setJobStatus(`Nội dung này đã được lưu trước đó (${cnt} mục)${zaloNote}.`, "ok");
+            else if(cnt === 1 && r && r.gio) setJobStatus(`Đã lưu mục ${r.gio} vào dữ liệu${zaloNote}.`, "ok");
+            else setJobStatus(`Đã lưu ${cnt} mục vào dữ liệu${zaloNote}.`, "ok");
+          } else if(op.kind === "update"){
+            setJobStatus(`Đã cập nhật mục ${(r && r.gio) || (op.preview && op.preview.gio) || ""} vào dữ liệu.`, "ok");
+          } else if(op.kind === "delete"){
+            setJobStatus("Đã xóa khỏi dữ liệu.", "ok");
+          }
+        }
+        markDirty();
+        saveDraft();
+      }catch(e){
+        if(handleApiError(e)) return;
+        const msg = cleanErr(e);
+        op.status = "error";
+        op.errMsg = msg;
+        saveQueue();
+        renderDuringLists();
+
+        const prefix = op.kind === "delete" ? "Chưa xóa được: " : (op.kind === "update" ? "Chưa cập nhật được: " : "Chưa lưu được: ");
+        setJobStatus(prefix + msg, "err");
+        if(/Đang do|không thuộc/.test(msg)){
+          refreshState();
+          break;
+        }
+        if(/Failed to fetch|NetworkError|Load failed|timeout|kết nối/i.test(msg)){
+          networkOffline = true;
+          applyEditLock();
+          break;
+        }
+      }
+    }
+  } finally {
+    queueRunning = false;
+  }
+}
+
+function enqueueOperation(op, statusText){
+  pendingQueue.push(op);
+  saveQueue();
+  renderDuringLists();
+  if(statusText) setJobStatus(statusText, "pending");
+  processPendingQueue();
+}
+
+function handleDeleteEntry(entry){
   if(!entry || !editState().ok) return;
   const label = ((entry.gio ? entry.gio + " " : "") + capitalizeFirst(entry.text || "")).trim();
   if(!confirm(`Xóa dòng "${label}" khỏi dữ liệu?`)) return;
+  if(editingEntry && editingEntry.sheet === entry.sheet && editingEntry.sig === entry.sig) exitEditMode(true);
 
-  const st = $("#jobStatus");
-  st.classList.remove("err");
-  st.textContent = "Đang xóa dữ liệu…";
-  try{
-    const r = await api("apiDeleteEntry", { sheet: entry.sheet, row: entry.row, origSig: entry.sig });
-    if(editingEntry && editingEntry.sheet === entry.sheet && editingEntry.sig === entry.sig) exitEditMode(true);
-    if(r.sheet === "defect"){
-      if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
-      if(Array.isArray(r.defects)) applyDefects(r.defects);
-    } else if(Array.isArray(r.curShiftEntries)){
-      curShiftEntries = r.curShiftEntries;
-    }
-    renderDuringLists();
-    st.textContent = "Đã xóa khỏi dữ liệu.";
-    markDirty(); saveDraft(); syncDraftToServer(true, false);
-  }catch(e){
-    if(handleApiError(e)) return;
-    st.textContent = "Chưa xóa được: " + cleanErr(e); st.classList.add("err");
-    if(/Đang do|không thuộc/.test(cleanErr(e))) refreshState();
-  }
+  enqueueOperation({
+    id: "op_" + makeReqId(),
+    kind: "delete",
+    shiftKey: currentShiftKey(),
+    status: "sending",
+    errMsg: "",
+    createdAt: Date.now(),
+    target: { sheet: entry.sheet, row: entry.row, sig: entry.sig },
+    payload: { sheet: entry.sheet, row: entry.row, origSig: entry.sig },
+    label: label
+  }, `Đang xóa mục ${entry.gio || ""}…`);
 }
 
 ["#duringOpsList", "#duringJobList", "#duringDefectList"].forEach(sel => {
   $(sel).addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-act]");
     if(!btn) return;
+    const act = btn.dataset.act;
+    if(act === "retry" || act === "discard"){
+      const opId = btn.dataset.opid;
+      const idx = pendingQueue.findIndex(x => x.id === opId);
+      if(idx < 0) return;
+      const op = pendingQueue[idx];
+      if(act === "retry"){
+        op.status = "sending";
+        op.errMsg = "";
+        saveQueue();
+        renderDuringLists();
+        setJobStatus("Đang gửi lại…", "pending");
+        processPendingQueue();
+      } else {
+        if(op.kind === "append" && !confirm("Hủy bỏ mục chưa gửi này? Nội dung sẽ không được lưu vào Google Sheet.")) return;
+        pendingQueue.splice(idx, 1);
+        saveQueue();
+        renderDuringLists();
+        setJobStatus(op.kind === "delete" ? "Đã giữ lại dòng." : "Đã hủy thao tác chưa gửi.", "ok");
+      }
+      return;
+    }
     const entry = findEntryByMeta(btn.dataset.sheet, btn.dataset.row, btn.dataset.sig);
     if(!entry) return;
-    if(btn.dataset.act === "edit") enterEditMode(entry);
-    else if(btn.dataset.act === "del") handleDeleteEntry(entry);
+    if(act === "edit") enterEditMode(entry);
+    else if(act === "del") handleDeleteEntry(entry);
   });
 });
 
 $("#btnJobSave").addEventListener("click", async () => {
-  const st = $("#jobStatus"), btn = $("#btnJobSave");
+  if(!editState().ok) return;
   const rawText = $("#jobText").value.trim();
-  st.classList.remove("err");
-  if(!rawText){ st.textContent = "Chưa nhập nội dung."; st.classList.add("err"); return; }
+  if(!rawText){ setJobStatus("Chưa nhập nội dung.", "err"); return; }
 
   const shiftIdxNow = (session.boot && session.boot.ctx && typeof session.boot.ctx.caIndex === "number")
     ? session.boot.ctx.caIndex : getShiftIndex();
@@ -2767,43 +3017,49 @@ $("#btnJobSave").addEventListener("click", async () => {
   if(editingEntry){
     const rawLines = rawText.split(/\r?\n+/).map(x => x.replace(/^[-•*\s]+/, "").trim()).filter(Boolean);
     if(rawLines.length > 1){
-      st.textContent = "Khi đang sửa chỉ nhập 1 dòng. Muốn ghi thêm dòng mới hãy bấm Hủy sửa.";
-      st.classList.add("err");
+      setJobStatus("Khi đang sửa chỉ nhập 1 dòng. Muốn ghi thêm dòng mới hãy bấm Hủy sửa.", "err");
       return;
     }
     const parsed = parseLeadingTimeLine(rawLines[0], 1);
-    if(!parsed || !parsed.ok){ st.textContent = (parsed && parsed.error) || "Chưa ghi giờ hợp lệ."; st.classList.add("err"); return; }
+    if(!parsed || !parsed.ok){ setJobStatus((parsed && parsed.error) || "Chưa ghi giờ hợp lệ.", "err"); return; }
     const rangeErr = validateTimeInShift(shiftIdxNow, parsed.hh, parsed.mm, parsed.gio, 1);
-    if(rangeErr){ st.textContent = rangeErr; st.classList.add("err"); return; }
+    if(rangeErr){ setJobStatus(rangeErr, "err"); return; }
 
     const groupVal = $("#jobGroup").value || "ops";
     const chosenArea = $("#jobArea").value;
     const chosenType = groupVal === "ops" ? getOpsDefaultType() : (groupVal === "job" ? $("#jobType").value : "");
-    btn.disabled = true;
-    st.textContent = "Đang cập nhật dữ liệu…";
-    try{
-      const r = await api("apiUpdateEntry", {
-        sheet: editingEntry.sheet,
-        row: editingEntry.row,
-        origSig: editingEntry.sig,
+    const targetEntry = { sheet: editingEntry.sheet, row: editingEntry.row, sig: editingEntry.sig };
+    const toSheet = groupVal === "defect" ? "defect" : "log";
+    const previewArea = toSheet === "defect" ? defectSystemName(chosenArea) : chosenArea;
+
+    exitEditMode(true);
+    enqueueOperation({
+      id: "op_" + makeReqId(),
+      kind: "update",
+      shiftKey: currentShiftKey(),
+      status: "sending",
+      errMsg: "",
+      createdAt: Date.now(),
+      target: targetEntry,
+      payload: {
+        sheet: targetEntry.sheet,
+        row: targetEntry.row,
+        origSig: targetEntry.sig,
         area: chosenArea,
         type: chosenType,
         group: groupVal,
         text: `${parsed.gio} ${parsed.text}`
-      });
-      if(Array.isArray(r.curShiftEntries)) curShiftEntries = r.curShiftEntries;
-      if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
-      if(Array.isArray(r.defects)) applyDefects(r.defects);
-      if(session.boot) session.boot.writer = session.boot.person.ten;
-      exitEditMode(true);
-      st.textContent = "Đã cập nhật dữ liệu.";
-      markDirty(); saveDraft(); syncDraftToServer(true, false);
-    }catch(e){
-      if(handleApiError(e)) return;
-      st.textContent = "Chưa cập nhật được: " + cleanErr(e); st.classList.add("err");
-      if(/Đang do|không thuộc/.test(cleanErr(e))) refreshState();
-    }
-    updateWriterUI(session.boot);
+      },
+      preview: {
+        sheet: toSheet,
+        group: groupVal,
+        gio: parsed.gio,
+        area: previewArea,
+        type: toSheet === "defect" ? "" : chosenType,
+        text: parsed.text,
+        key: calcSortKeyForTime(shiftIdxNow, parsed.hh, parsed.mm)
+      }
+    }, `Đang gửi cập nhật mục ${parsed.gio}…`);
     return;
   }
 
@@ -2811,19 +3067,17 @@ $("#btnJobSave").addEventListener("click", async () => {
   const cleanRaw = rawText.replace(/^báo\s+cáo\s+tc[\s,.]*(?:tklm|tk)[\s,.]*mt\s*:?\s*/i, "").trim();
   const smartItems = parseSmartItems(cleanRaw, workDateNow, shiftIdxNow, { requireTime: true });
   if(!smartItems.length){
-    st.textContent = "Chưa có dòng nội dung hợp lệ.";
-    st.classList.add("err");
+    setJobStatus("Chưa có dòng nội dung hợp lệ.", "err");
     return;
   }
   for(let i = 0; i < smartItems.length; i++){
     const it = smartItems[i];
     if(!it.gio || it.hh < 0){
-      st.textContent = `Dòng ${i + 1} chưa ghi giờ ở đầu dòng ("${it.text.slice(0, 30)}…").`;
-      st.classList.add("err");
+      setJobStatus(`Dòng ${i + 1} chưa ghi giờ ở đầu dòng ("${it.text.slice(0, 30)}…").`, "err");
       return;
     }
     const rangeErr = validateTimeInShift(shiftIdxNow, it.hh, it.mm, it.gio, i + 1);
-    if(rangeErr){ st.textContent = rangeErr; st.classList.add("err"); return; }
+    if(rangeErr){ setJobStatus(rangeErr, "err"); return; }
   }
 
   const payloadItems = smartItems.map(it => ({
@@ -2834,7 +3088,9 @@ $("#btnJobSave").addEventListener("click", async () => {
     type: it.group === "defect" ? "" : it.category
   }));
   const sig = JSON.stringify(payloadItems);
-  if(sig !== pendingSig){ pendingSig = sig; pendingReqId = makeReqId(); }
+  if(sig === lastAppendSubmitSig && Date.now() - lastAppendSubmitMs < 1500) return;
+  lastAppendSubmitSig = sig;
+  lastAppendSubmitMs = Date.now();
 
   const zaloLines = cleanRaw
     .split(/\r?\n/)
@@ -2867,34 +3123,35 @@ $("#btnJobSave").addEventListener("click", async () => {
     ta.remove();
   }
 
-  btn.disabled = true;
-  st.textContent = "Đang lưu vào dữ liệu…";
-  try{
-    const r = await api("apiAppend", { items: payloadItems, reqId: pendingReqId });
-    if(Array.isArray(r.curShiftEntries)) curShiftEntries = r.curShiftEntries;
-    if(Array.isArray(r.curShiftDefects)) curShiftDefects = r.curShiftDefects;
-    if(Array.isArray(r.defects)) applyDefects(r.defects);
-    renderDuringLists();
+  const reqId = makeReqId();
+  const displayItems = smartItems.map((it, i) => ({
+    tempId: "tmp_" + reqId + "_" + i,
+    gio: it.gio,
+    text: it.text,
+    group: it.group,
+    area: it.area,
+    type: it.group === "defect" ? "" : it.category,
+    key: calcSortKeyForTime(shiftIdxNow, it.hh, it.mm)
+  }));
 
-    $("#jobText").value = "";
-    pendingSig = ""; pendingReqId = "";
-    if(session.boot) session.boot.writer = session.boot.person.ten;
-    const cnt = r.count || payloadItems.length;
-    const zaloNote = copiedZalo ? " (đã copy sẵn để dán Zalo)" : "";
-    if(r.duplicate){
-      st.textContent = `Nội dung này đã được lưu trước đó (${cnt} mục)${zaloNote}.`;
-    } else if(cnt === 1 && r.gio){
-      st.textContent = `Đã lưu mục ${r.gio} vào dữ liệu${zaloNote}.`;
-    } else {
-      st.textContent = `Đã lưu ${cnt} mục vào dữ liệu${zaloNote}.`;
-    }
-    markDirty(); saveDraft(); syncDraftToServer(true, false);
-  }catch(e){
-    if(handleApiError(e)) return;
-    st.textContent = "Chưa lưu được: " + cleanErr(e); st.classList.add("err");
-    if(/Đang do|không thuộc/.test(cleanErr(e))) refreshState();
-  }
-  updateWriterUI(session.boot);
+  $("#jobText").value = "";
+  pendingSig = ""; pendingReqId = "";
+  saveDraft();
+
+  const cnt = payloadItems.length;
+  const zaloNote = copiedZalo ? " (đã copy sẵn để dán Zalo)" : "";
+  enqueueOperation({
+    id: "op_" + reqId,
+    kind: "append",
+    reqId: reqId,
+    shiftKey: currentShiftKey(),
+    status: "sending",
+    errMsg: "",
+    copiedZalo: copiedZalo,
+    createdAt: Date.now(),
+    payloadItems: payloadItems,
+    displayItems: displayItems
+  }, `Đang gửi ${cnt === 1 ? ("mục " + payloadItems[0].gio) : (cnt + " mục")} lên dữ liệu…${zaloNote}`);
 });
 
 $("#btnHandover").addEventListener("click", async () => {
@@ -2914,7 +3171,7 @@ $("#btnHandover").addEventListener("click", async () => {
     finalizedTime = r.finalizedAt || r.gioNgan || String(r.gioLuu || "").slice(0, 5) || nowHHMM();
     updateHandoverBadge();
     saveDraft();
-    st.textContent = `Đã lưu giao ca vào dữ liệu lúc ${finalizedTime}.`;
+    st.textContent = `Đã lưu giao ca vào dữ liệu lúc ${finalizedTime}.` + pendingReportNote();
   }catch(e){
     if(!handleApiError(e)){
       st.textContent = "Chưa lưu được giao ca: " + cleanErr(e); st.classList.add("err");
@@ -3025,7 +3282,7 @@ function resetForm(){
   $("#jobStatus").textContent = ""; $("#status").textContent = "";
   finalizedTime = ""; localUpdatedAtMs = 0; updateHandoverBadge();
   draftSavedRev = draftRev; lastSyncMs = 0;
-  $("#receivePeople").value = ""; pendingSig = ""; pendingReqId = "";
+  $("#receivePeople").value = ""; pendingSig = ""; pendingReqId = ""; lastAppendSubmitSig = ""; lastAppendSubmitMs = 0;
   [receivePhase, handoverPhase].forEach(p => { updateCheckboxVisuals(p); updatePanelVisibility(p); });
   renderDuringLists();
 }
@@ -3056,6 +3313,7 @@ function startCurrentShift(b){
     else $("#handoverHint").textContent = `${b.prevLabel || "Ca trước"} chưa lưu giao ca vào dữ liệu.`;
     setCurrentShiftEntries(b.curShiftEntries || [], b.curShiftDefects || []);
   }
+  if(b.prevShift) applyPrevShiftData(b.prevShift);
   draftLoaded = true;
   $("#draftNotice").classList.add("hidden");
   saveDraft(); applyEditLock();
@@ -3113,11 +3371,27 @@ function applyBoot(b, init){
       $("#handoverHint").textContent = b.prevHandover
         ? `${b.prevHandover.caLabel} ngày ${vnDate(b.prevHandover.ngayCa)} (${formatPrevHandoverStatus(b.prevHandover)}); bấm "Tải lại từ giao ca trước" nếu muốn điền lại đầu ca.`
         : `${b.prevLabel || "Ca trước"} chưa lưu giao ca vào dữ liệu.`;
+      if(b.prevShift) applyPrevShiftData(b.prevShift);
       saveDraft();
     }
   }
-  if(draftRev !== draftSavedRev && editState().ok) syncDraftToServer(true, false);
+  if(draftRev !== draftSavedRev && !queueRunning && editState().ok) syncDraftToServer(true, false);
   applyEditLock();
+  if(pendingQueue.length){
+    const curSk = currentShiftKey();
+    let changedQ = false;
+    pendingQueue.forEach(op => {
+      if(op.status === "sending" && op.shiftKey !== curSk){
+        op.status = "error";
+        op.errMsg = "Mục này thuộc ca khác — mở đúng ca rồi bấm Gửi lại hoặc Hủy.";
+        changedQ = true;
+      }
+    });
+    if(changedQ){ saveQueue(); renderDuringLists(); }
+    if(editState().ok && pendingQueue.some(op => op.status === "sending" && op.shiftKey === curSk)){
+      processPendingQueue();
+    }
+  }
 }
 
 async function startup(){
@@ -3782,19 +4056,17 @@ function switchTab(targetTab){
   $("#btnOpenSearch").classList.remove("active");
   $$(".tab").forEach(x=>x.classList.toggle("active", x.dataset.tab === targetTab));
   $$("[data-page]").forEach(p=>p.classList.toggle("hidden", p.dataset.page !== targetTab));
-  syncDraftToServer(false, false);
   if(targetTab === "report"){
     $("#reportTitle").textContent = "BC Mail";
     $("#reportText").value = buildMailReport();
-    syncDraftToServer(true, false);
     if(prevShiftLoadedKey !== currentShiftKey()){
       ensurePrevShiftLoaded().then(() => {
         if(!document.querySelector('[data-page="report"]').classList.contains("hidden")) $("#reportText").value = buildMailReport();
       });
     }
   }
-  if(targetTab === "prev") loadPrevShiftFromServer(true);
-  if(targetTab === "during") refreshState();
+  if(targetTab === "prev") loadPrevShiftFromServer(false);
+  if(targetTab === "during" && !queueRunning) refreshState();
   if(targetTab === "admin" && !adminLoaded) loadAdminData(false);
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -3874,17 +4146,21 @@ function loadDraft(){
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") { saveDraft(); syncDraftToServer(true, true); }
-  else if (document.visibilityState === "visible" && session.pin) {
+  if (document.visibilityState === "hidden") {
+    saveDraft();
+    saveQueue();
+    if(!queueRunning) syncDraftToServer(true, true);
+  } else if (document.visibilityState === "visible" && session.pin) {
     const now = Date.now();
-    if(now - lastVisibilityCheckMs > 5000){ lastVisibilityCheckMs = now; refreshState(); }
+    if(now - lastVisibilityCheckMs > 25000 && !queueRunning){ lastVisibilityCheckMs = now; refreshState(); }
   }
 });
-window.addEventListener("pagehide", () => { saveDraft(); syncDraftToServer(true, true); });
+window.addEventListener("pagehide", () => { saveDraft(); saveQueue(); syncDraftToServer(true, true); });
 
 initAdminTab();
 refreshDuringFormFields();
 if(!$("#histDate").value){ const _c = detectCurrentShift(); $("#histDate").value = _c.date; $("#histShift").value = String(Math.max(0, SHIFT_ORDER.indexOf(_c.shift))); }
+loadQueue();
 draftLoaded = loadDraft();
 setCurrentDateIfEmpty();
 if(!draftLoaded) syncRoster(false);
