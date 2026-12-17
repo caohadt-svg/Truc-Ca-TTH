@@ -2,20 +2,20 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Báo cáo ca">
-<meta name="theme-color" content="#ea580c">
+<meta name="theme-color" content="#c2410c">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <title>Báo cáo trực ca Tuần hoàn - Clo</title>
 <style>
 :root{
-  --orange-header: linear-gradient(135deg, #ea580c, #f59e0b);
-  --orange-brand: #ea580c;
-  --orange-active: #d97706;
+  --orange-header: linear-gradient(135deg, #c2410c, #ea580c);
+  --orange-brand: #c2410c;
+  --orange-active: #9a3412;
   --bg: #fffbf5;
   --card: #ffffff;
   --text: #1e293b;
@@ -415,6 +415,11 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     </div>
   </div>
 
+  <div id="updateBar" class="lockbar loading hidden">
+    <span>Đã có phiên bản mới. Bấm Tải lại để cập nhật.</span>
+    <button class="btn sm primary" type="button" id="btnReloadApp">Tải lại</button>
+  </div>
+
   <div id="lockBar" class="lockbar hidden">
     <span id="lockText"></span>
     <span style="display:flex;gap:6px;flex-wrap:wrap">
@@ -763,7 +768,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
               <option value="E">Kíp E</option>
             </select>
           </div>
-          <div><label class="field">Mã PIN đăng nhập</label><input id="admPersonPin" type="text" inputmode="numeric" placeholder="Tối thiểu 3 số" autocomplete="off"></div>
+          <div><label class="field">Mã PIN đăng nhập</label><input id="admPersonPin" type="text" inputmode="numeric" placeholder="Từ 4 đến 6 số" autocomplete="off"></div>
         </div>
         <label class="admin-check-row">
           <input type="checkbox" id="admPersonIsAdmin">
@@ -836,7 +841,9 @@ const app = document.getElementById('app');
 
 const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxzAHygzgTbZlrT6JpiUbwhkxsStm6mEGEHvRLx2wsaepebPE91by16TVut512d21Db/exec";
 
+const APP_VERSION = "2026.12.17.1";
 const PIN_KEY = "qt_shift_pin";
+const CID_KEY = "qt_shift_cid";
 const USER_KEY = "qt_shift_user";
 const LISTS_KEY = "qt_shift_lists";
 const STORE_KEY = "qt_shift_report_v20";
@@ -1286,7 +1293,7 @@ function getCatList(){
   return catalogTypes.length ? catalogTypes : DEFAULT_CATS;
 }
 
-const AREA_RULES_NODIAC = [
+let areaRules = [
   { re: /trung hoa|naoh|quat hut/, value: "Hệ thống Trung hòa NaOH" },
   { re: /luoi quay|quay rac|rua luoi/, value: "HT lưới quay rác" },
   { re: /cao rac/, value: "Máy cào rác" },
@@ -1296,13 +1303,13 @@ const AREA_RULES_NODIAC = [
   { re: /(?:^|[\s,.;:()\-/])cwp(?=$|[\s,.;:()\-/\d])|tuan hoan/, value: "Bơm tuần hoàn CWP" }
 ];
 
-const CAT_RULES_NODIAC = [
+let catRules = [
   {
     re: /sua chua|(?:^|[\s,.;:()\-/])sua(?=$|[\s,.;:()\-/])|xu ly su co|su co|khac phuc|lap bao che|lap dat|thao hop|thao lap|(?:^|[\s,.;:()\-/])thay(?=$|[\s,.;:()\-/])|hong|qua tai|trip|(?:^|[\s,.;:()\-/])ket(?=$|[\s,.;:()\-/])|ro ri|(?:^|[\s,.;:()\-/])xi(?=$|[\s,.;:()\-/])|het axit|ko xuong|khong xuong|loi|khiem khuyet/,
     value: "Sửa chữa / Xử lý sự cố"
   },
   {
-    re: /bao duong|bao tri|ve sinh|tra mo|boi tron|rua loc|xa can/,
+    re: /bao duong|bao tri|ve sinh|tra mo|boi tron|rua loc|xa can|dinh ky|dinh ki/,
     value: "Bảo dưỡng định kỳ"
   },
   {
@@ -1315,10 +1322,21 @@ const CAT_RULES_NODIAC = [
   }
 ];
 
+function compileRules(arr){
+  if(!Array.isArray(arr) || !arr.length) return null;
+  const out = [];
+  for(const r of arr){
+    if(r && r.p && r.v){
+      try { out.push({ re: new RegExp(r.p), value: r.v }); } catch(e){}
+    }
+  }
+  return out.length ? out : null;
+}
+
 function guessArea(text){
   const s = stripVn(text);
   const list = getAreaList();
-  for(const r of AREA_RULES_NODIAC){
+  for(const r of areaRules){
     if(r.re.test(s)){
       if(list.includes(r.value)) return r.value;
       const fuzzy = list.find(x => stripVn(x).includes(stripVn(r.value)));
@@ -1334,7 +1352,7 @@ function guessCategory(text, group){
     return list.find(x => /sua chua|su co/.test(stripVn(x))) || list[0] || "";
   }
   const s = stripVn(text);
-  for(const r of CAT_RULES_NODIAC){
+  for(const r of catRules){
     if(r.re.test(s)){
       if(list.includes(r.value)) return r.value;
       const fuzzy = list.find(x => stripVn(x).includes(stripVn(r.value)));
@@ -2159,8 +2177,19 @@ $("#btnCopyHistMail").addEventListener("click", async () => {
 });
 
 /* ====== KẾT NỐI DỮ LIỆU (Apps Script) ====== */
+function getClientId(){
+  try{
+    let cid = localStorage.getItem(CID_KEY);
+    if(!cid){
+      cid = "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem(CID_KEY, cid);
+    }
+    return cid;
+  }catch(e){ return "c_anon"; }
+}
+
 function api(action, payload, opts = {}){
-  const body = Object.assign({}, payload || {}, { pin: session.pin });
+  const body = Object.assign({}, payload || {}, { pin: session.pin, clientId: getClientId() });
   return new Promise((resolve, reject) => {
     if(window.google && google.script && google.script.run){
       google.script.run
@@ -2193,7 +2222,13 @@ function fillSelect(sel, arr){
 function cacheLists(b){
   try{
     const cleanAreas = (b.khuVuc || []).filter(x => stripVn(x) !== "khong co cong tac");
-    localStorage.setItem(LISTS_KEY, JSON.stringify({ khuVuc: cleanAreas, phanLoai: b.phanLoai, roster: b.roster || null }));
+    localStorage.setItem(LISTS_KEY, JSON.stringify({
+      khuVuc: cleanAreas,
+      phanLoai: b.phanLoai,
+      roster: b.roster || null,
+      areaRules: Array.isArray(b.areaRules) ? b.areaRules : null,
+      catRules: Array.isArray(b.catRules) ? b.catRules : null
+    }));
   }catch(e){}
 }
 function useCachedLists(){
@@ -2203,6 +2238,8 @@ function useCachedLists(){
       if(Array.isArray(c.khuVuc)) catalogAreas = c.khuVuc.filter(x => stripVn(x) !== "khong co cong tac");
       if(Array.isArray(c.phanLoai)) catalogTypes = c.phanLoai.slice();
       if(c.roster) roster = c.roster;
+      const ar = compileRules(c.areaRules); if(ar) areaRules = ar;
+      const cr = compileRules(c.catRules); if(cr) catRules = cr;
       refreshDuringFormFields();
       return true;
     }
@@ -2213,6 +2250,8 @@ function applyLists(b){
   if(Array.isArray(b.khuVuc) && b.khuVuc.length) catalogAreas = b.khuVuc.filter(x => stripVn(x) !== "khong co cong tac");
   if(Array.isArray(b.phanLoai) && b.phanLoai.length) catalogTypes = b.phanLoai.slice();
   if(b.roster && Object.keys(b.roster).length) roster = b.roster;
+  const ar = compileRules(b.areaRules); if(ar) areaRules = ar;
+  const cr = compileRules(b.catRules); if(cr) catRules = cr;
   refreshDuringFormFields();
   populateSearchFilters();
   if(zaloDraftRows.length) renderZaloPreview();
@@ -2261,7 +2300,11 @@ function setBoot(b, full){
   if(b) networkOffline = false;
   if(b && b.serverNowMs) clockSkewMs = b.serverNowMs - Date.now();
   expiresAt = (b && b.eligible && b.windowEnd && b.serverNowMs) ? Date.now() + (b.windowEnd - b.serverNowMs) : 0;
+  if(b && b.appVersion && b.appVersion !== APP_VERSION){
+    $("#updateBar").classList.remove("hidden");
+  }
 }
+$("#btnReloadApp").addEventListener("click", () => { location.reload(); });
 function updateWriterUI(b){ renderWriterBox(b); applyEditLock(); }
 function draftIsCurrentShift(b){ return !!b && $("#workDate").value === b.ctx.ngayCa && getShiftIndex() === b.ctx.caIndex; }
 
@@ -3355,7 +3398,7 @@ $("#btnSavePerson").addEventListener("click", async () => {
   const ten = $("#admPersonName").value.trim(), kip = $("#admPersonKip").value, pin = $("#admPersonPin").value.trim(), isAdmin = $("#admPersonIsAdmin").checked;
   st.classList.remove("err");
   if(!ten){ st.textContent = "Chưa nhập họ tên."; st.classList.add("err"); return; }
-  if(!pin || pin.length < 3){ st.textContent = "Mã PIN phải có ít nhất 3 ký tự."; st.classList.add("err"); return; }
+  if(!/^\d{4,6}$/.test(pin)){ st.textContent = "Mã PIN phải gồm từ 4 đến 6 chữ số."; st.classList.add("err"); return; }
   btn.disabled = true; st.textContent = "Đang lưu vào dữ liệu…";
   try{
     const d = await api("apiAdminSavePerson", { row: editingPerson ? editingPerson.row : 0, origTen: editingPerson ? editingPerson.ten : "", ten, kip, personPin: pin, isAdmin });
