@@ -709,7 +709,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
     <div data-admin-panel="defects" class="hidden">
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">Thêm khiếm khuyết mới</h2>
+          <h2 class="card-title" id="admDefFormTitle">Thêm khiếm khuyết mới</h2>
           <button class="btn sm" type="button" id="btnReloadAdminDefects">Tải lại</button>
         </div>
         <div class="grid2">
@@ -722,11 +722,26 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
             </select>
           </div>
         </div>
+        <div class="grid2 metric hidden" id="admDefStatusRow">
+          <div><label class="field">Trạng thái</label>
+            <select id="admDefStatusEdit">
+              <option value="Tồn tại">Tồn tại</option>
+              <option value="Đã xử lý">Đã xử lý</option>
+            </select>
+          </div>
+          <div id="admDefResolvedWrap" class="hidden">
+            <label class="field">Ngày xử lý</label>
+            <input id="admDefResolvedDate" type="date">
+          </div>
+        </div>
         <div class="metric">
           <label class="field">Nội dung khiếm khuyết</label>
           <textarea id="admDefText" class="job-input-compact" placeholder="Nhập nội dung khiếm khuyết..."></textarea>
         </div>
-        <button class="btn primary" type="button" id="btnAddAdminDefect" style="width:100%;margin-top:10px">Thêm khiếm khuyết</button>
+        <div class="job-actions">
+          <button class="btn primary" type="button" id="btnAddAdminDefect">Thêm khiếm khuyết</button>
+          <button class="btn hidden" type="button" id="btnCancelAdminDefect">Hủy sửa</button>
+        </div>
         <div id="admDefStatus" class="status" aria-live="polite"></div>
       </div>
 
@@ -750,7 +765,7 @@ input:disabled, select:disabled, textarea:disabled{background:#f1f5f9;color:#475
             </select>
           </div>
         </div>
-        <p class="hint" style="margin-top:8px">Tick vào ô vuông để chuyển giữa <strong>Tồn tại</strong> và <strong>Đã xử lý</strong> (có hỏi xác nhận trước khi lưu).</p>
+        <p class="hint" style="margin-top:8px">Bấm <strong>Sửa</strong> để chỉnh nội dung hoặc chuyển giữa <strong>Tồn tại</strong> và <strong>Đã xử lý</strong>.</p>
         <div id="admDefectList" class="admin-list"></div>
       </div>
     </div>
@@ -898,6 +913,7 @@ let editingPerson = null;
 let editingSwap = null;
 let adminDefects = [];
 let adminDefectsLoaded = false;
+let editingAdminDefect = null;
 let adminSearchResults = [];
 let zaloDraftRows = [];
 let zaloEditingIdx = -1;
@@ -3453,13 +3469,16 @@ function renderAdminDefects(){
       ? `<span class="badge-resolved">Đã xử lý${d.ngayXuLy ? " " + escapeHtml(vnDate(d.ngayXuLy)) : ""}</span>`
       : `<span class="badge-open">Tồn tại</span>`;
     const meta = [vnDate(d.ngay), d.he, d.ghiChu].filter(Boolean).join(" · ");
-    return `<div class="admin-row${d.isResolved ? " resolved" : ""}">
-      <input type="checkbox" class="defect-check" data-toggle-def="${escapeAttr(d.sig)}" data-row="${d.row}"${d.isResolved ? " checked" : ""}>
+    const isEditing = editingAdminDefect && editingAdminDefect.row === d.row && editingAdminDefect.sig === d.sig;
+    return `<div class="admin-row${d.isResolved ? " resolved" : ""}${isEditing ? " is-editing" : ""}">
       <div class="admin-row-body">
         <div class="admin-row-title">${badge}${escapeHtml(capitalizeFirst(d.nd))}</div>
         <div class="admin-row-sub">${escapeHtml(meta)}</div>
       </div>
-      <button type="button" class="entry-btn del" data-del-def="${escapeAttr(d.sig)}" data-row="${d.row}">Xóa</button>
+      <div class="entry-actions">
+        <button type="button" class="entry-btn edit" data-edit-def="${escapeAttr(d.sig)}" data-row="${d.row}">Sửa</button>
+        <button type="button" class="entry-btn del" data-del-def="${escapeAttr(d.sig)}" data-row="${d.row}">Xóa</button>
+      </div>
     </div>`;
   }).join("");
 }
@@ -3487,52 +3506,79 @@ $("#admDefSearch").addEventListener("input", renderAdminDefects);
 $("#admDefSysFilter").addEventListener("change", renderAdminDefects);
 $("#admDefStatusFilter").addEventListener("change", renderAdminDefects);
 
+function syncAdminDefectResolvedUI(){
+  const isRes = $("#admDefStatusEdit").value === "Đã xử lý";
+  $("#admDefResolvedWrap").classList.toggle("hidden", !isRes);
+  if(isRes && !$("#admDefResolvedDate").value) $("#admDefResolvedDate").value = todayISO();
+}
+$("#admDefStatusEdit").addEventListener("change", syncAdminDefectResolvedUI);
+
+function enterAdminDefectEdit(item){
+  editingAdminDefect = item;
+  $("#admDefFormTitle").textContent = "Sửa khiếm khuyết";
+  $("#admDefDate").value = item.ngay || todayISO();
+  $("#admDefSys").value = item.he || DEFECT_SYSTEMS[0];
+  $("#admDefStatusEdit").value = item.isResolved ? "Đã xử lý" : "Tồn tại";
+  $("#admDefResolvedDate").value = item.ngayXuLy || todayISO();
+  $("#admDefStatusRow").classList.remove("hidden");
+  syncAdminDefectResolvedUI();
+  $("#admDefText").value = capitalizeFirst(item.nd || "");
+  $("#btnAddAdminDefect").textContent = "Cập nhật khiếm khuyết";
+  $("#btnCancelAdminDefect").classList.remove("hidden");
+  $("#admDefStatus").textContent = ""; $("#admDefStatus").classList.remove("err");
+  renderAdminDefects();
+  $("#admDefFormTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function exitAdminDefectEdit(clearText = true){
+  editingAdminDefect = null;
+  $("#admDefFormTitle").textContent = "Thêm khiếm khuyết mới";
+  $("#admDefStatusRow").classList.add("hidden");
+  $("#btnAddAdminDefect").textContent = "Thêm khiếm khuyết";
+  $("#btnCancelAdminDefect").classList.add("hidden");
+  if(clearText) $("#admDefText").value = "";
+  renderAdminDefects();
+}
+$("#btnCancelAdminDefect").addEventListener("click", () => {
+  exitAdminDefectEdit(true);
+  $("#admDefStatus").textContent = "Đã hủy sửa."; $("#admDefStatus").classList.remove("err");
+});
+
 $("#btnAddAdminDefect").addEventListener("click", async () => {
   const st = $("#admDefStatus"), btn = $("#btnAddAdminDefect");
-  const ngay = $("#admDefDate").value || todayISO(), he = $("#admDefSys").value, nd = capitalizeFirst($("#admDefText").value);
+  const ngay = $("#admDefDate").value || todayISO(), he = $("#admDefSys").value, nd = $("#admDefText").value.trim();
   st.classList.remove("err");
   if(!nd){ st.textContent = "Chưa nhập nội dung khiếm khuyết."; st.classList.add("err"); return; }
-  btn.disabled = true; st.textContent = "Đang lưu vào dữ liệu…";
+  btn.disabled = true; st.textContent = editingAdminDefect ? "Đang cập nhật dữ liệu…" : "Đang lưu vào dữ liệu…";
   try{
-    applyAdminDefectsPayload(await api("apiAdminAddDefect", { ngay, he, nd }));
-    $("#admDefText").value = "";
-    st.textContent = "Đã thêm khiếm khuyết vào dữ liệu.";
+    const d = editingAdminDefect
+      ? await api("apiAdminUpdateDefect", {
+          row: editingAdminDefect.row,
+          origSig: editingAdminDefect.sig,
+          ngay, he, nd,
+          status: $("#admDefStatusEdit").value,
+          ngayXuLy: $("#admDefResolvedDate").value
+        })
+      : await api("apiAdminAddDefect", { ngay, he, nd });
+    const wasEdit = !!editingAdminDefect;
+    editingAdminDefect = null;
+    applyAdminDefectsPayload(d);
+    exitAdminDefectEdit(true);
+    st.textContent = wasEdit ? "Đã cập nhật khiếm khuyết vào dữ liệu." : "Đã thêm khiếm khuyết vào dữ liệu.";
   }catch(e){
     if(handleApiError(e)) return;
-    st.textContent = "Chưa thêm được: " + cleanErr(e); st.classList.add("err");
+    st.textContent = "Chưa lưu được: " + cleanErr(e); st.classList.add("err");
   }
   btn.disabled = false;
 });
 
-$("#admDefectList").addEventListener("change", async (e) => {
-  const cb = e.target.closest("input[data-toggle-def]");
-  if(!cb) return;
-  const sig = cb.dataset.toggleDef, row = Number(cb.dataset.row), resolved = cb.checked;
-  const item = adminDefects.find(x => x.row === row && x.sig === sig) || adminDefects.find(x => x.sig === sig);
-  const shortText = item ? item.nd.slice(0, 70) : "khiếm khuyết này";
-  const msg = resolved
-    ? `Xác nhận chuyển "${shortText}" sang trạng thái Đã xử lý?`
-    : `Xác nhận chuyển lại "${shortText}" về trạng thái Tồn tại?`;
-  if(!confirm(msg)){
-    cb.checked = !resolved;
+$("#admDefectList").addEventListener("click", async (e) => {
+  const editBtn = e.target.closest("button[data-edit-def]");
+  if(editBtn){
+    const sig = editBtn.dataset.editDef, row = Number(editBtn.dataset.row);
+    const item = adminDefects.find(x => x.row === row && x.sig === sig) || adminDefects.find(x => x.sig === sig);
+    if(item) enterAdminDefectEdit(item);
     return;
   }
-
-  const st = $("#admDefStatus");
-  st.classList.remove("err");
-  st.textContent = "Đang cập nhật dữ liệu…";
-  cb.disabled = true;
-  try{
-    applyAdminDefectsPayload(await api("apiAdminToggleDefect", { row, origSig: sig, resolved }));
-    st.textContent = resolved ? "Đã chuyển sang Đã xử lý và cập nhật dữ liệu." : "Đã chuyển lại về Tồn tại và cập nhật dữ liệu.";
-  }catch(e){
-    if(handleApiError(e)) return;
-    cb.checked = !resolved; cb.disabled = false;
-    st.textContent = "Chưa cập nhật được: " + cleanErr(e); st.classList.add("err");
-  }
-});
-
-$("#admDefectList").addEventListener("click", async (e) => {
   const btn = e.target.closest("button[data-del-def]");
   if(!btn) return;
   const sig = btn.dataset.delDef, row = Number(btn.dataset.row);
@@ -3542,6 +3588,7 @@ $("#admDefectList").addEventListener("click", async (e) => {
   st.classList.remove("err"); st.textContent = "Đang xóa khỏi dữ liệu…";
   btn.disabled = true;
   try{
+    if(editingAdminDefect && editingAdminDefect.sig === sig) exitAdminDefectEdit(true);
     applyAdminDefectsPayload(await api("apiAdminDeleteDefect", { row, origSig: sig }));
     st.textContent = "Đã xóa khiếm khuyết khỏi dữ liệu.";
   }catch(e){
