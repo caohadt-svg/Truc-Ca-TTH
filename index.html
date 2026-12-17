@@ -2904,6 +2904,8 @@ function syncAdminVisibility(person){
     adminDefects = []; adminDefectsLoaded = false;
     const admPage = document.querySelector('[data-page="admin"]');
     if(admPage && !admPage.classList.contains("hidden")) switchTab("general");
+    const srchPage = document.querySelector('[data-page="search"]');
+    if(srchPage && !srchPage.classList.contains("hidden")) switchTab("general");
   }
 }
 
