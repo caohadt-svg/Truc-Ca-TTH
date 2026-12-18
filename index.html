@@ -2299,7 +2299,7 @@ $("#btnFetchHistMail").addEventListener("click", async () => {
 });
 
 $("#btnCopyHistMail").addEventListener("click", async () => {
-  const text = $("#histReportText").value, st = $("#histStatus");
+  const text = $("#histReportText").value, st = $("#histStatus"), btn = $("#btnCopyHistMail");
   if(!text) return;
   let ok = false;
   try{ if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); ok = true; } }catch(e){}
@@ -2311,6 +2311,9 @@ $("#btnCopyHistMail").addEventListener("click", async () => {
   }
   st.classList.remove("err");
   st.textContent = ok ? "Đã sao chép BC Mail." : "Đã chọn toàn bộ nội dung — hãy bấm Copy.";
+  btn.textContent = ok ? "✓ Đã sao chép BC Mail!" : "Đã bôi đen — hãy bấm Copy";
+  clearTimeout(btn._t);
+  btn._t = setTimeout(() => { btn.textContent = "Sao chép BC Mail ca này"; }, 2500);
 });
 
 /* ====== KẾT NỐI DỮ LIỆU (Apps Script) ====== */
