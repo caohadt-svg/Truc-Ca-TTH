@@ -4042,7 +4042,8 @@ $("#btnPushZalo").addEventListener("click", async () => {
   if(!items.length){ st.textContent = "Chưa có dòng nào hợp lệ để đẩy."; st.classList.add("err"); return; }
   const badRow = zaloDraftRows.find(r => r.hh >= 0 && validateTimeInShift(caIndex, r.hh, r.mm, r.gio, 1));
   if(badRow){
-    st.textContent = `Sai loại ca: có mốc ${badRow.gio} không nằm trong Ca ${shiftName}. Hãy chọn lại đúng Loại ca rồi mới đẩy!`;
+    const goiY = badRow.hh >= 7 && badRow.hh < 15 ? "Ca Sáng" : (badRow.hh >= 15 && badRow.hh < 23 ? "Ca Chiều" : "Ca Khuya");
+    st.textContent = `Không khớp ca: Giờ ${badRow.gio} thuộc ${goiY}, không phải Ca ${shiftName}. Hãy đổi Loại ca ở trên sang ${goiY} (hoặc sửa lại giờ) rồi đẩy lại!`;
     st.classList.add("err");
     return;
   }
