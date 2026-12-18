@@ -2077,35 +2077,23 @@ function buildHistoricalMailReport(d, handoverSource){
 HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${d.kip}) báo cáo tình hình trực ca ${shiftName} ngày: ${vnDate(d.ngayCa)} (từ ${shiftRange}) như sau:
 
 I. Nhận ca:
-
 1. Nhân sự: ${staff}
-
 2. Tình trạng thiết bị đầu ca:
-
 ${phaseObjText(recvObj, false)}
-
 3. Thao tác / Công tác ca trước:
-
 ${prev}
-
 4. Tồn tại:
-
 ${formatDefects(d.defectsAtShift, "sec4", false)}
 
 II. Trong ca:
-
 ${during}
 
 III. Giao ca:
-
 ${phaseObjText(handObj, false)}
 
 IV. Bất thường, khiếm khuyết, lưu ý:
-
 ${formatDefects(d.defectsAtShift, "secIV", false)}
-
 Giao ca: ${String(d.handoverPeople || staff).trim()}
-
 Nhận ca: ${String(d.receivePeople || "").trim()}
 
 Kính báo cáo.
@@ -2122,35 +2110,23 @@ function buildMailReport(){
 HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${$("#kip").value}) báo cáo tình hình trực ca ${shiftName} ngày: ${vnDate($("#workDate").value)} (từ ${getShiftTimeRange()}) như sau:
 
 I. Nhận ca:
-
 1. Nhân sự: ${$("#staff").value.trim()}
-
 2. Tình trạng thiết bị đầu ca:
-
 ${phaseText(receivePhase, false)}
-
 3. Thao tác / Công tác ca trước:
-
 ${formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false)}
-
 4. Tồn tại:
-
 ${formatDefects(currentDefects, "sec4", false)}
 
 II. Trong ca:
-
 ${formatDuringCombined(false)}
 
 III. Giao ca:
-
 ${phaseText(handoverPhase, false)}
 
 IV. Bất thường, khiếm khuyết, lưu ý:
-
 ${formatDefects(currentDefects, "secIV", false)}
-
 Giao ca: ${$("#handoverPeople").value.trim()}
-
 Nhận ca: ${$("#receivePeople").value.trim()}
 
 Kính báo cáo.
