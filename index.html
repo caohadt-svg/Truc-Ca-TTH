@@ -1454,9 +1454,11 @@ function parseSmartItems(rawText, workDate, caIndex, opts = {}){
 
     const mr = line.match(SMART_TIME_RANGE_RE);
     if(mr){
-      const h1 = Number(mr[1]), m1 = mr[2] !== undefined ? Number(mr[2]) : 0;
-      const h2 = Number(mr[3]), m2 = mr[4] !== undefined ? Number(mr[4]) : 0;
-      if(h1 <= 23 && m1 <= 59 && h2 <= 23 && m2 <= 59){
+      let h1 = Number(mr[1]), m1 = mr[2] !== undefined ? Number(mr[2]) : 0;
+      let h2 = Number(mr[3]), m2 = mr[4] !== undefined ? Number(mr[4]) : 0;
+      if(h1 <= 24 && m1 <= 59 && h2 <= 24 && m2 <= 59){
+        if(h1 === 24) h1 = 0;
+        if(h2 === 24) h2 = 0;
         const t1 = { hh: h1, mm: m1, tag: `${String(h1).padStart(2,"0")}h${String(m1).padStart(2,"0")}` };
         const t2 = { hh: h2, mm: m2, tag: `${String(h2).padStart(2,"0")}h${String(m2).padStart(2,"0")}` };
         lastTime = t1;
@@ -1467,13 +1469,16 @@ function parseSmartItems(rawText, workDate, caIndex, opts = {}){
 
     const m = line.match(SMART_TIME_START_RE);
     if(m){
-      const hh = Number(m[1]), mm = m[2] !== undefined ? Number(m[2]) : 0;
-      if(hh <= 23 && mm <= 59){
+      let hh = Number(m[1]), mm = m[2] !== undefined ? Number(m[2]) : 0;
+      if(hh <= 24 && mm <= 59){
+        if(hh === 24) hh = 0;
         lastTime = { hh, mm, tag: `${String(hh).padStart(2,"0")}h${String(mm).padStart(2,"0")}` };
         merged.push({ time: lastTime, endTime: null, sectionGroup, body: (m[3] || "").trim() });
         return;
       }
     }
+
+    if(!merged.length && !opts.requireTime) return;
 
     if(merged.length && (SMART_DANGLING_END_RE.test(merged[merged.length - 1].body) || !SMART_NEW_ACTION_RE.test(line))){
       merged[merged.length - 1].body = (merged[merged.length - 1].body + " " + line).trim();
@@ -4024,6 +4029,12 @@ $("#btnPushZalo").addEventListener("click", async () => {
     .filter(r => r.text);
 
   if(!items.length){ st.textContent = "Chưa có dòng nào hợp lệ để đẩy."; st.classList.add("err"); return; }
+  const badRow = zaloDraftRows.find(r => r.hh >= 0 && validateTimeInShift(caIndex, r.hh, r.mm, r.gio, 1));
+  if(badRow){
+    st.textContent = `Sai loại ca: có mốc ${badRow.gio} không nằm trong Ca ${shiftName}. Hãy chọn lại đúng Loại ca rồi mới đẩy!`;
+    st.classList.add("err");
+    return;
+  }
   btn.disabled = true;
   st.textContent = `Đang đẩy ${items.length} dòng vào dữ liệu…`;
   try{
