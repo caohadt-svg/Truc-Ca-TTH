@@ -2064,8 +2064,8 @@ function phaseObjText(obj, isGroup=false){
 function buildHistoricalMailReport(d, handoverSource){
   const [shiftName, shiftRange] = (SHIFT_ORDER[d.caIndex] || SHIFT_ORDER[0]).split("|");
   const prevIdx = (d.caIndex + 2) % 3;
-  const prev = `3.1. Thao tác ca trước:\n\n${formatOpsLines((d.prevOps||[]).join("\n"), false, prevIdx)}\n\n3.2. Công tác ca trước:\n\n${formatJobLines((d.prevJobs||[]).join("\n"), false, prevIdx)}\n\n3.3. Khiếm khuyết ca trước:\n\n${formatInShiftDefectLines((d.prevDefects||[]).join("\n"), false, prevIdx)}`;
-  const during = `1. Thao tác:\n\n${formatOpsLines((d.curOps||[]).join("\n"), false, d.caIndex)}\n\n2. Công tác:\n\n${formatJobLines((d.curJobs||[]).join("\n"), false, d.caIndex)}\n\n3. Khiếm khuyết trong ca:\n\n${formatInShiftDefectLines((d.curDefects||[]).join("\n"), false, d.caIndex)}`;
+  const prev = `3.1. Thao tác ca trước:\n${formatOpsLines((d.prevOps||[]).join("\n"), true, prevIdx)}\n3.2. Công tác ca trước:\n${formatJobLines((d.prevJobs||[]).join("\n"), true, prevIdx)}\n3.3. Khiếm khuyết ca trước:\n${formatInShiftDefectLines((d.prevDefects||[]).join("\n"), true, prevIdx)}`;
+  const during = `1. Thao tác:\n${formatOpsLines((d.curOps||[]).join("\n"), true, d.caIndex)}\n2. Công tác:\n${formatJobLines((d.curJobs||[]).join("\n"), true, d.caIndex)}\n3. Khiếm khuyết trong ca:\n${formatInShiftDefectLines((d.curDefects||[]).join("\n"), true, d.caIndex)}`;
   const recvObj = hasPhaseData(d.receiveData) ? d.receiveData : (hasPhaseData(d.prevHandoverData) ? d.prevHandoverData : null);
   const handObj = handoverSource === "next" ? d.nextReceiveData : d.curHandoverData;
   const staff = (Array.isArray(d.staff) ? d.staff : []).join(", ");
@@ -2075,27 +2075,22 @@ function buildHistoricalMailReport(d, handoverSource){
            Cc: CBNV PXVH – NMNĐ Quảng Trạch.
 
 HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${d.kip}) báo cáo tình hình trực ca ${shiftName} ngày: ${vnDate(d.ngayCa)} (từ ${shiftRange}) như sau:
-
 I. Nhận ca:
 1. Nhân sự: ${staff}
 2. Tình trạng thiết bị đầu ca:
-${phaseObjText(recvObj, false)}
+${phaseObjText(recvObj, true)}
 3. Thao tác / Công tác ca trước:
 ${prev}
 4. Tồn tại:
-${formatDefects(d.defectsAtShift, "sec4", false)}
-
+${formatDefects(d.defectsAtShift, "sec4", true)}
 II. Trong ca:
 ${during}
-
 III. Giao ca:
-${phaseObjText(handObj, false)}
-
+${phaseObjText(handObj, true)}
 IV. Bất thường, khiếm khuyết, lưu ý:
-${formatDefects(d.defectsAtShift, "secIV", false)}
+${formatDefects(d.defectsAtShift, "secIV", true)}
 Giao ca: ${String(d.handoverPeople || staff).trim()}
 Nhận ca: ${String(d.receivePeople || "").trim()}
-
 Kính báo cáo.
 
 Trân trọng./.`;
@@ -2108,27 +2103,22 @@ function buildMailReport(){
            Cc: CBNV PXVH – NMNĐ Quảng Trạch.
 
 HV Trạm tuần hoàn, clo - Trạm nước lắng, hồi (Kíp ${$("#kip").value}) báo cáo tình hình trực ca ${shiftName} ngày: ${vnDate($("#workDate").value)} (từ ${getShiftTimeRange()}) như sau:
-
 I. Nhận ca:
 1. Nhân sự: ${$("#staff").value.trim()}
 2. Tình trạng thiết bị đầu ca:
-${phaseText(receivePhase, false)}
+${phaseText(receivePhase, true)}
 3. Thao tác / Công tác ca trước:
-${formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, false)}
+${formatPrevCombined(prevShiftOps, prevShiftJobs, prevShiftDefects, true)}
 4. Tồn tại:
-${formatDefects(currentDefects, "sec4", false)}
-
+${formatDefects(currentDefects, "sec4", true)}
 II. Trong ca:
-${formatDuringCombined(false)}
-
+${formatDuringCombined(true)}
 III. Giao ca:
-${phaseText(handoverPhase, false)}
-
+${phaseText(handoverPhase, true)}
 IV. Bất thường, khiếm khuyết, lưu ý:
-${formatDefects(currentDefects, "secIV", false)}
+${formatDefects(currentDefects, "secIV", true)}
 Giao ca: ${$("#handoverPeople").value.trim()}
 Nhận ca: ${$("#receivePeople").value.trim()}
-
 Kính báo cáo.
 
 Trân trọng./.`;
