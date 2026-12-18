@@ -2415,10 +2415,12 @@ function useCachedLists(){
   }catch(e){}
   return false;
 }
+  let shiftCycle = [];
 function applyLists(b){
   if(Array.isArray(b.khuVuc) && b.khuVuc.length) catalogAreas = b.khuVuc.filter(x => stripVn(x) !== "khong co cong tac");
   if(Array.isArray(b.phanLoai) && b.phanLoai.length) catalogTypes = b.phanLoai.slice();
   if(b.roster && Object.keys(b.roster).length) roster = b.roster;
+  if(Array.isArray(b.cycle) && b.cycle.length){ shiftCycle = b.cycle; syncZaloKip(); }
   const ar = compileRules(b.areaRules); if(ar) areaRules = ar;
   const cr = compileRules(b.catRules); if(cr) catRules = cr;
   refreshDuringFormFields();
@@ -3958,11 +3960,20 @@ function rebuildZaloPreview(){
   zaloDraftRows = parseSmartItems($("#zaloText").value, workDate, caIndex, { requireTime: false });
   renderZaloPreview();
 }
-
+function syncZaloKip(){
+  if(!shiftCycle.length) return;
+  const p = String($("#zaloDate").value || "").split("-").map(Number);
+  if(p.length !== 3) return;
+  const dayNum = Math.floor(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000);
+  const anchorNum = Math.floor(Date.UTC(2026, 11, 1) / 86400000);
+  const d = (((dayNum - anchorNum) % 10) + 10) % 10;
+  const caIdx = Math.max(0, SHIFT_ORDER.indexOf($("#zaloShift").value));
+  const kip = (shiftCycle[d] || [])[caIdx] || "";
+  if(kip) $("#zaloKip").value = kip;
+}
 $("#zaloText").addEventListener("input", rebuildZaloPreview);
-$("#zaloDate").addEventListener("change", rebuildZaloPreview);
-$("#zaloShift").addEventListener("change", rebuildZaloPreview);
-
+$("#zaloDate").addEventListener("change", () => { syncZaloKip(); rebuildZaloPreview(); });
+$("#zaloShift").addEventListener("change", () => { syncZaloKip(); rebuildZaloPreview(); });
 $("#zaloPreviewList").addEventListener("input", (e) => {
   const card = e.target.closest("[data-zidx]");
   if(!card) return;
