@@ -2141,7 +2141,7 @@ ${formatDefects(currentDefects, "sec4", true)}`;
 
 function buildDuringReport(){
   const [shiftName, shiftHour]= $("#shift").value.split("|");
-  return `Báo cáo TC, TKLM, MT: Thao tác / Công tác trong ca (Kíp ${$("#kip").value}) ca ${shiftName} ngày ${vnDate($("#workDate").value)} (từ ${shiftHour}):
+  return `Báo cáo TC, TKLM, MT: Thao tác / Công tác Trạm tuần hoàn - Clo (Kíp ${$("#kip").value}) ca ${shiftName} ngày ${vnDate($("#workDate").value)} (từ ${shiftHour}):
 1- Thao tác:
 ${formatOpsEntries(true)}
 2- Công tác:
